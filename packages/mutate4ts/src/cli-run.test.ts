@@ -236,12 +236,13 @@ describe("cli-run helpers", () => {
           testOutput: "",
         },
       ]);
+      const baselinePath = join(dir, ".quality/seed-error-baseline.json");
       const result = await finalizeRun(
         {
           report: "json",
           seed: true,
           updateBaseline: false,
-          baselinePath: ".quality/mutate4ts-baseline.json",
+          baselinePath,
         } as ParsedCli,
         null,
         true,
