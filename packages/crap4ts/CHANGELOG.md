@@ -1,5 +1,11 @@
 # @graffhyrum/crap4ts
 
+## 2.2.0
+
+### Minor Changes
+
+- a2ac848: Implement the file-scoped quality gate contract for crap4ts, including path selection, on-disk baseline shrink-only updates, shared JSON quality reports, and legacy positional path aliases.
+
 ## 2.1.4
 
 ### Patch Changes

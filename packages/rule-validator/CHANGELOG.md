@@ -1,5 +1,11 @@
 # @graff/rule-validator
 
+## 1.4.0
+
+### Minor Changes
+
+- 11de6db: Implement the file-scoped quality gate contract for rule-validator, including path selection, baseline shrink-only updates, and shared JSON reports.
+
 ## 1.3.0
 
 ### Minor Changes

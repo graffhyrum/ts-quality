@@ -8,6 +8,12 @@
 - README: overhaul for first-screen clarity and leaner structure; address CodeRabbit review findings. See commits ab66c7f, bc192fe.
 - Docs: de-slopify README and AGENTS prose; add GitHub OG share image (1280x640); de-slopify src comments.
 
+## 0.6.0
+
+### Minor Changes
+
+- 37c3df2: Implement the file-scoped quality gate contract for stepdown-rule, including path selection, baseline shrink-only updates, and shared JSON reports.
+
 ## 0.5.0
 
 ### Minor Changes
