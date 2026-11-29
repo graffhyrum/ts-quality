@@ -20,7 +20,7 @@ export const TOOL_PACKAGES: readonly ToolPackage[] = [
   },
   { dir: "packages/crap4ts", gates: ["vet", "fmt:check"], extraAssets: [] },
   { dir: "packages/file-selector", gates: ["vet"], extraAssets: [] },
-  { dir: "packages/deslop-please-ts", gates: ["vet"], extraAssets: [] },
+  // deslop-please-ts is private: discoverWorkspaceDirs still gates it, but it is not released.
   // build before the template so the mutate4ts bin (dist/index.js) exists for its gate.
   {
     dir: "packages/mutate4ts",
