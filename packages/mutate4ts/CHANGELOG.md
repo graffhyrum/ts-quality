@@ -1,5 +1,11 @@
 # mutate4ts
 
+## 3.0.0
+
+### Major Changes
+
+- c7bf26b: No-targeting invocation now runs a full-project discovery scan instead of mutating cwd-only defaults. Add file-list targeting (`--files`, `--files-from`, legacy optional `<sourceFile>`), JSON quality reports, on-disk baseline at `.quality/mutate4ts-baseline.json`, and `--scan` behavior per the shared file-scoped quality gate ADR.
+
 ## 2.0.1
 
 ### Patch Changes
