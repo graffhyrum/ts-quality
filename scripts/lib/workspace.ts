@@ -19,6 +19,7 @@ export const TOOL_PACKAGES: readonly ToolPackage[] = [
     extraAssets: ["dist/release"],
   },
   { dir: "packages/crap4ts", gates: ["vet", "fmt:check"], extraAssets: [] },
+  { dir: "packages/file-selector", gates: ["vet"], extraAssets: [] },
   { dir: "packages/deslop-please-ts", gates: ["vet"], extraAssets: [] },
   // build before the template so the mutate4ts bin (dist/index.js) exists for its gate.
   {
@@ -33,17 +34,10 @@ export const TEMPLATE = {
   gates: ["vet", "build"],
 } as const;
 
-// CI gates this CLI. Release packing stays on TOOL_PACKAGES, which template export
-// requires a published release for; the template does not install file-selector.
-export const FILE_SELECTOR = {
-  dir: "packages/file-selector",
-  gates: ["vet"],
-} as const;
-
 export const GATED_DIRS: readonly {
   readonly dir: string;
   readonly gates: readonly string[];
-}[] = [...TOOL_PACKAGES, FILE_SELECTOR, TEMPLATE];
+}[] = [...TOOL_PACKAGES, TEMPLATE];
 
 /**
  * Extra gates (beyond each package's own `vet` script) that the root `bun vet`
@@ -93,6 +87,7 @@ export function tarballName(name: string, version: string): string {
   return `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
 }
 
+/** Release tag: URL-safe, distinct from imported history tags such as `crap4ts/v2.1.3`. */
 export function releaseTag(dir: string, version: string): string {
   return `${dir.split("/").at(-1)}-v${version}`;
 }
