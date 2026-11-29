@@ -286,7 +286,10 @@ test("usage errors and a non-repository exit 2 with empty stdout", async () => {
     expect(help.stdout).toContain("--files-from -");
     const version = await runCli(dir, ["--version"]);
     expect(version.exitCode).toBe(0);
-    expect(version.stdout).toBe("0.1.0\n");
+    const pkg = (await Bun.file(
+      new URL("../package.json", import.meta.url),
+    ).json()) as { version: string };
+    expect(version.stdout).toBe(`${pkg.version}\n`);
   });
   await withDir(async (dir) => {
     const result = await runCli(dir);
