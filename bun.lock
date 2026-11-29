@@ -31,7 +31,7 @@
     },
     "packages/deslop-please-ts": {
       "name": "deslop-please-ts",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "deslop-please-ts": "bin/deslop.ts",
       },
