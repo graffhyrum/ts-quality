@@ -17,6 +17,7 @@ export const TOOL_PACKAGES: readonly ToolPackage[] = [
     extraAssets: ["dist/release"],
   },
   { dir: "packages/crap4ts", gates: ["vet", "fmt:check"], extraAssets: [] },
+  { dir: "packages/file-selector", gates: ["vet"], extraAssets: [] },
   // build before the template so the mutate4ts bin (dist/index.js) exists for its gate.
   {
     dir: "packages/mutate4ts",
@@ -30,17 +31,10 @@ export const TEMPLATE = {
   gates: ["vet", "build"],
 } as const;
 
-// CI gates this CLI. Release packing stays on TOOL_PACKAGES, which template export
-// requires a published release for; the template does not install file-selector.
-export const FILE_SELECTOR = {
-  dir: "packages/file-selector",
-  gates: ["vet"],
-} as const;
-
 export const GATED_DIRS: readonly {
   readonly dir: string;
   readonly gates: readonly string[];
-}[] = [...TOOL_PACKAGES, FILE_SELECTOR, TEMPLATE];
+}[] = [...TOOL_PACKAGES, TEMPLATE];
 
 /** File name `bun pm pack` writes for a package: scope `@a/b` becomes `a-b`. */
 export function tarballName(name: string, version: string): string {
