@@ -8,7 +8,7 @@ Mutation testing CLI for TypeScript. Injects faults into a source file, runs you
 bun install
 ```
 
-The quality gate needs Bun 1.4.4. `bun check` typechecks the project. `bun fmt` formats it.
+The quality gate needs Bun 1.4.5. `bun check` typechecks the project. `bun fmt` formats it.
 
 ## Usage
 

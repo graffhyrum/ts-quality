@@ -1,7 +1,7 @@
 # deslop-please-ts
 
 [![CI](https://github.com/graffhyrum/deslop-please-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/graffhyrum/deslop-please-ts/actions/workflows/ci.yml)
-[![Bun](https://img.shields.io/badge/Bun-1.4.4-f9f1e1?logo=bun)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun)](https://bun.sh)
 
 An opinionated architectural linter for TypeScript and JavaScript. It finds sloppy code structure and follows _A Philosophy of Software Design_ by John Ousterhout: deep modules, narrow interfaces.
 

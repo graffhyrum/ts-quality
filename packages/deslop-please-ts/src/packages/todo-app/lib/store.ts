@@ -46,7 +46,7 @@ function createTenantRecord(
   tenants: Map<TenantId, Tenant>,
 ): Tenant | undefined {
   const trimmed = name.trim();
-  if (trimmed.length === 0) return null;
+  if (trimmed.length === 0) return undefined;
   const tenant: Tenant = { id: newTenantId(), name: trimmed };
   tenants.set(tenant.id, tenant);
   return tenant;
