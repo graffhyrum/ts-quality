@@ -1,93 +1,37 @@
 # mutate4ts
 
-Mutation testing CLI for TypeScript. Injects faults into a source file, runs your test suite against each mutation, and reports which mutations survived (tests that didn't catch the bug).
+`mutate4ts` changes a TypeScript file, runs your tests against each change, and reports which changes survived. You use it when a passing suite still misses a fault you can name.
 
-## Install
+The command-line interface (CLI) is `mutate4ts` (`src/index.ts`). The package is private. `package.json` sets `"packageManager": "bun@1.4.5"`.
 
-```bash
-bun install
-```
+## Run a scan
 
-The quality gate needs Bun 1.4.5. `bun check` typechecks the project. `bun fmt` formats it.
-
-## Usage
-
-```
-mutate4ts [options] <sourceFile>
-
-Options:
-  --scan              List mutation sites without running tests
-  --test-command CMD  Test command to run (default: "bun test")
-  --lines N,N,...     Restrict mutations to specific lines
-  --timeout-factor N  Timeout multiplier relative to baseline run (default: 2)
-  --verbose           Show detailed output
-  --help              Show this help message
-```
-
-**Run mutation testing:**
+You need [Bun](https://bun.sh) 1.4.5. From this directory, after `bun install` at the repository root, list mutation sites without running tests:
 
 ```bash
-bun src/index.ts src/my-module.ts
+bun src/index.ts --help
+bun src/index.ts --scan src/exit-code.ts
 ```
 
-**Preview mutation sites without running tests:**
+`--help` exits 0. `--scan` on `src/exit-code.ts` exits 0. It prints `Found N mutation sites:` and then one line per site. The line has the path, line, column, and the replacement. That 0 means the site list was printed.
 
-```bash
-bun src/index.ts --scan src/my-module.ts
-```
+Omit `--scan` and pass a source file when you want the tests to run. `--help` shows that positional argument. `--test-command` replaces the default `bun test`. `--lines` limits the run to those line numbers. `--timeout-factor` multiplies the baseline duration. The default factor is 2. `--verbose` prints more of the run.
 
-**Use a custom test command:**
+## What a mutation changes
 
-```bash
-bun src/index.ts --test-command "bun test src/my-module.test.ts" src/my-module.ts
-```
+The operators live under `src/mutations/`:
 
-**Target specific lines:**
-
-```bash
-bun src/index.ts --lines 42,43,44 src/my-module.ts
-```
-
-## How it works
-
-1. Parses the source file with the TypeScript compiler API
-2. Runs the baseline test suite and records its duration
-3. For each mutation site: applies the mutation, runs tests with a timeout of `baseline × timeoutFactor`, restores the original, records `killed` / `survived` / `timeout`
-4. Prints a report. A timed-out mutation counts as killed in the Mutation Score.
-5. Exits with `0` if every mutation was detected, `1` if any survived, or `3` if any errored. The highest code wins. If restoring the source file fails, it stops at once, prints the file name, and exits `4`.
-
-## Mutation operators
-
-| Category    | What it mutates                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------- |
-| **Binary**  | Arithmetic (`+↔-`, `*↔/`), logical (`&&↔\|\|`), equality (`==↔!=`, `===↔!==`), relational (`>↔>=`, `<↔<=`) |
-| **Unary**   | Removes `!` (logical not) and `-` (numeric negation)                                                       |
-| **Literal** | Flips `true↔false`; negates numeric literals                                                               |
-| **Null**    | Replaces return values, variable initializers, and assignment RHS with `null`                              |
+- `binary.ts` swaps `+` and `-`, `*` and `/`, `&&` and `||`, `==` and `!=`, `===` and `!==`, `>` and `>=`, and `<` and `<=`. A `+` with a string or template operand is skipped.
+- `unary.ts` removes a prefix `!` or a prefix `-`.
+- `literal.ts` swaps `true` and `false`, and swaps the numeric literals `0` and `1`.
+- `null-return.ts` replaces a return value, a variable initializer, or an assignment's right-hand side with `null`.
 
 ## Exit codes
 
-| Code  | Meaning                                                                                                                                   |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`   | All mutations detected (killed or timed out)                                                                                              |
-| `1`   | One or more mutations survived                                                                                                            |
-| `2`   | Fatal before any mutation result: bad arguments, missing or unreadable file, baseline failure, or an unexpected internal error. No report |
-| `3`   | Run finished, but one or more mutations errored (score incomplete)                                                                        |
-| `4`   | Fatal: restoring the source file failed; the file may still contain a mutation. Restore it before using it.                               |
-| `130` | Interrupted                                                                                                                               |
+`src/exit-code.ts` maps each mutation result. A killed mutation and a timed-out mutation map to 0. A survivor maps to 1. A fatal error before any result maps to 2. An errored mutation maps to 3. A failed restore maps to 4. An interrupt maps to 130. When one run has several results, the process exits with the highest of those codes. A timed-out mutation counts as killed in the score printed by `src/report.ts`.
 
-`--help` and `--scan` exit `0` on success without running any tests, so a `0` from them does not mean mutations were detected.
+`--help` and a successful `--scan` exit 0 without that score. The reasons for the codes are in [the mutation exit-code decision](docs/adr/0001-mutation-exit-codes.md).
 
-See [ADR 0001](docs/adr/0001-mutation-exit-codes.md).
+## Develop
 
-## Development
-
-```bash
-bun test              # run tests
-bun test --watch      # watch mode
-bun run typecheck     # bun check
-bun run lint          # oxlint type-aware rules
-bun run fmt           # bun fmt
-bun run vet           # full gate: fmt → audit → typecheck → lint → rule-validator → stepdown → crap4ts → test:coverage (quiet on success)
-bun run build         # tsc → dist/
-```
+`bun run vet` runs `scripts/vet.ts` in this order: `fmt`, `audit`, `typecheck`, `lint`, `rule-validator`, `stepdown`, `crap4ts`, and `test:coverage`. `fmt` writes formatting. `audit` runs `bun audit`, so the gate needs network access. A passing step prints nothing.
