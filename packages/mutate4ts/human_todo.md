@@ -22,7 +22,7 @@ The sleep 10 test uses a 100ms timeout — already at the floor. No optimization
 
 ---
 
-Recommended action
+Status
 
-Merge src/mutations/{binary,unary,literal,null-return}.test.ts into a single src/mutations/mutations.test.ts. This is the single highest-leverage
-change: 4 module-load costs → 1, saving an estimated 300–400ms on the full suite with no test changes needed.
+Point 1 is done. The four files were merged into src/mutations/mutations.test.ts in commit e92b4ce, with every assertion unchanged. Points 2–4
+remain open ideas; point 4 is resolved by the same merge.
