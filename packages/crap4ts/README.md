@@ -1,123 +1,42 @@
 # crap4ts
 
-CRAP (Change Risk Analysis and Predictions) score calculator for TypeScript and JavaScript codebases. Identifies high-risk functions by combining cyclomatic complexity with test coverage data.
+`@graffhyrum/crap4ts` scores each function with Change Risk Analysis and Predictions (CRAP). You use it when you want one number per function from its complexity and its coverage.
 
-This is a clean-room port of [crap4clj](https://github.com/unclebob/crap4clj) by Robert C. Martin. The original Clojure implementation was studied for its public interface and CRAP algorithm behavior, then re-implemented from scratch in TypeScript without referencing the source code.
+The command-line interface (CLI) is `crap4ts` (`src/index.ts`). `computeCrapScore` in `src/crap/score.ts` returns `complexity * complexity * (1 - coverage)^3 + complexity`. Missing coverage counts as 0. A function is crappy when its score is greater than or equal to the threshold. The default threshold is 30.
 
-## What is a CRAP score?
+A complexity of 10 and a coverage of 0 scores 110. The same complexity with a coverage of 1 scores 10. Those two cases are tests in `src/crap/score.test.ts`.
 
-The CRAP metric flags functions that are both complex and poorly tested:
+## Run the CLI
 
-```
-CRAP(C, cov) = C² × (1 - cov)³ + C
-```
-
-- **C** = cyclomatic complexity
-- **cov** = coverage ratio (0.0–1.0)
-
-A function with complexity 10 and 0% coverage scores **110**. The same function with 100% coverage scores **10**. The default threshold for "crappy" is **30**.
-
-## Install
-
-Requires [Bun](https://bun.sh) v1.1+.
-
-### From GitHub Packages
+You need [Bun](https://bun.sh) 1.4.5. From this directory, after `bun install` at the repository root, print the version and the flags:
 
 ```bash
-# Authenticate to GitHub Packages (once per machine)
-# Create a classic PAT with `read:packages` (and `repo` if the package is private)
-echo "//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN" >> ~/.npmrc
-echo "@graffhyrum:registry=https://npm.pkg.github.com" >> ~/.npmrc
-
-bun add -g @graffhyrum/crap4ts
-# or project-local:
-bun add -d @graffhyrum/crap4ts
+bun src/index.ts --version
+bun src/index.ts --help
 ```
 
-### From source
+`--version` prints the `version` field from `package.json`. `--help` exits 0.
+
+`bun run score` runs this command:
 
 ```bash
-bun install
+bun src/index.ts -c coverage/lcov.info -f lcov --exclude "**/*.test.ts" --quiet
 ```
 
-## Usage
+The command reads `coverage/lcov.info`. A missing coverage file exits 2 and prints the path it could not read.
 
-```bash
-crap4ts [options] [files/globs...]
-```
+## Read a score
 
-### Examples
+You pass a coverage file with `-c` or `--coverage`. `-f` or `--format` is `istanbul`, `lcov`, or `v8`. The default format is auto-detect. `-o` or `--output` is `table`, `json`, or `html`. The default table lists crappy functions. `--all` lists every scored function.
 
-```bash
-# Analyze with Istanbul coverage (default path)
-crap4ts -c ./coverage/coverage-final.json src/**/*.ts
+`--project-threshold` is the percent of crappy functions that flags the project. The default is 0. `summarize` flags the project when that percent is greater than the threshold. One crappy function among ten is 10 percent. At the default of 0, and with no baseline, that 10 percent flags the project. A threshold of 20 does not. With no baseline, exit 0 means the project is not flagged, and exit 1 means it is flagged. A usage error exits 2.
 
-# LCOV format, only show crappy functions
-crap4ts -c coverage.lcov -f lcov --only-crappy
+`--init` looks for a supported test runner. The message names Bun. It exits 1 when it finds none.
 
-# HTML report with custom threshold
-crap4ts -c coverage.json -t 20 -o html --output-file report.html
+`bun src/index.ts --help` lists every flag, including baseline and file-list options.
 
-# V8 coverage, sort by complexity
-crap4ts -c v8-coverage.json -f v8 --sort complexity
-```
+## Develop
 
-### Options
+`bun run vet` runs `scripts/vet.ts` in this order: `lint`, `fmt`, `check`, `rule-validator`, `stepdown-rule`, `fmt`, and `gate`. `gate` runs `bun test --coverage --only-failures`, then `bun run score`.
 
-| Flag | Short | Default | Description |
-|------|-------|---------|-------------|
-| `--coverage` | `-c` | `./coverage/coverage-final.json` | Coverage file path |
-| `--format` | `-f` | auto-detect | Coverage format: `istanbul`, `lcov`, `v8` |
-| `--threshold` | `-t` | `30` | CRAP score threshold |
-| `--project-threshold` | | `0` | % of crappy functions that flags the project |
-| `--output` | `-o` | `table` | Report format: `table`, `json`, `html` |
-| `--output-file` | | stdout | Write report to file |
-| `--sort` | | `score` | Sort by: `score`, `name`, `complexity`, `coverage` |
-| `--only-crappy` | | `false` | Show only functions exceeding threshold |
-| `--include` | | `**/*.{ts,tsx,js,jsx}` | Source file glob |
-| `--exclude` | | `**/node_modules/**` | Exclusion glob |
-
-### Exit codes
-
-- **0** — project passes (crappy % within project threshold)
-- **1** — project flagged (too many crappy functions), or `--init` found no test runner
-- **2** — the run did not score the project (missing coverage, bad arguments, V8 without `-f v8`, or no source files)
-
-## Output formats
-
-**Table** — color-coded terminal output with function scores and a project summary.
-
-**JSON** — full `ProjectSummary` object for programmatic consumption.
-
-**HTML** — self-contained interactive report with sortable columns and color-coded rows.
-
-## Coverage formats
-
-| Format | File type | Detection |
-|--------|-----------|-----------|
-| Istanbul | JSON | Content structure |
-| LCOV | Text | `.info` extension or `SF:` prefix |
-| V8 | JSON | Must specify `-f v8` |
-
-## Development
-
-```bash
-bun test          # Run tests
-bun run check     # Type check with tsc
-bun run score     # CRAP-score this repo (needs coverage/lcov.info)
-bun run vet       # Lint, format, typecheck, and gates
-```
-
-`bun run gate` runs the repo rules, `bun test --coverage`, then `bun run score`. The score uses `coverage/lcov.info` on `src` and `plugin` and skips `*.test.ts`. The project limit is 0. Exit 1 means this repo has a crappy function.
-
-### Releases
-
-This project uses [Changesets](https://github.com/changesets/changesets) and publishes to [GitHub Packages](https://github.com/features/packages).
-
-1. After making a user-facing change, run `bun run changeset` and commit the generated file.
-2. Merge to `main`. The Release workflow opens a **Version Packages** PR (or updates it).
-3. Merge that PR to publish `@graffhyrum/crap4ts` to GitHub Packages and create a GitHub release tag.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Contributor notes are in [AGENTS.md](AGENTS.md). The license in `package.json` is MIT. The text is [LICENSE](LICENSE).
