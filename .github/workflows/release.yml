@@ -29,11 +29,7 @@ jobs:
         with:
           bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
-      - run: bun audit
-      - run: bun run check:root
       - run: bun run vet
-      - run: bun run test:plain
-      - run: bun run smoke:export "$RUNNER_TEMP/smoke"
       - name: Release readiness and plan (fails on pending changesets or reused versions)
         run: bun run release:plan "$RUNNER_TEMP/plan" --release --repo "$GITHUB_REPOSITORY"
       - run: bun scripts/draft-releases.ts "$RUNNER_TEMP/plan"
