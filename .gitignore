@@ -7,3 +7,6 @@ dist/
 
 # doctor run artifacts (rule-validator, stepdown-rule)
 .doctor/
+
+# IDE config
+.idea
