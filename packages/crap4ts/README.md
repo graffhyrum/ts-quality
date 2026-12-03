@@ -29,7 +29,7 @@ The command reads `coverage/lcov.info`. A missing coverage file exits 2 and prin
 
 You pass a coverage file with `-c` or `--coverage`. `-f` or `--format` is `istanbul`, `lcov`, or `v8`. The default format is auto-detect. `-o` or `--output` is `table`, `json`, or `html`. The default table lists crappy functions. `--all` lists every scored function.
 
-`--project-threshold` is the percent of crappy functions that flags the project. The default is 0. `summarize` flags the project when that percent is greater than the threshold. With no baseline, any crappy function flags the project. With no baseline, exit 0 means the project is not flagged, and exit 1 means it is flagged. A usage error exits 2.
+`--project-threshold` is the percent of crappy functions that flags the project. The default is 0. `summarize` flags the project when that percent is greater than the threshold. One crappy function among ten is 10 percent. At the default of 0, and with no baseline, that 10 percent flags the project. A threshold of 20 does not. With no baseline, exit 0 means the project is not flagged, and exit 1 means it is flagged. A usage error exits 2.
 
 `--init` looks for a supported test runner. The message names Bun. It exits 1 when it finds none.
 

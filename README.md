@@ -31,7 +31,7 @@ The first command is `bun run vet`. It then runs each extra script named for tha
 
 `packages/deslop-please-ts` and `packages/file-selector` are absent from that table. Only their `vet` script runs.
 
-`scripts/vet-all.ts` also accepts `--plain-tests` and directory suffixes. `--plain-tests` runs `bun test` in each selected directory instead of the gates above. Any other argument is a suffix. A directory runs only when its path ends with one of those suffixes. `bun run test:plain` is `bun scripts/vet-all.ts --plain-tests`.
+`scripts/vet-all.ts` also accepts `--plain-tests` and directory suffixes. `--plain-tests` runs `bun test` in each selected directory instead of the gates above. An argument that does not start with `--` is a suffix. A directory runs only when its path ends with one of those suffixes. Any other argument that starts with `--` is ignored. If every argument is ignored, every directory runs. `bun run test:plain` is `bun scripts/vet-all.ts --plain-tests`.
 
 The merge history and the other continuous integration (CI) gates are in [Migration notes](docs/MIGRATION.md).
 

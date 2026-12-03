@@ -1,6 +1,8 @@
 # ts-template
 
-`ts-template` is a private TypeScript project you copy when you want Bun, a sample app, and a gate that prints nothing when it passes. `package.json` sets `"packageManager": "bun@1.4.5"` and `"private": true`.
+`ts-template` is a private TypeScript project in this workspace. `package.json` sets `"packageManager": "bun@1.4.5"` and `"private": true`. You run the sample here after `bun install` at the repository root.
+
+The dev dependencies `@graff/rule-validator`, `@stepdown/analyzer`, `@graffhyrum/crap4ts`, and `mutate4ts` use `workspace:*`. Those specifiers resolve inside this workspace. A directory copied out of the workspace still has them. From the repository root, `bun scripts/export-template.ts` copies the committed template into an empty directory and replaces each `workspace:` specifier from a JSON map. It refuses a specifier the map does not name. The export steps are in [Migration notes](../../docs/MIGRATION.md).
 
 ## Run the sample
 
@@ -36,7 +38,7 @@ bun run vet
 
 `bun audit` needs network access. `bun run fmt` writes formatting. `bun run lint:fix` writes lint fixes. `fmt:check` is `bun fmt --no-script --check`. `typecheck` is `bun check`. `lint` is `bun lint --type-aware`. `test:coverage` is `scripts/coverage-threshold.ts`, which requires 100% function coverage and 100% line coverage for the files it gates.
 
-The dev dependencies are the workspace packages `@graff/rule-validator`, `@stepdown/analyzer`, `@graffhyrum/crap4ts`, and `mutate4ts`. Their versions are the `version` fields in those packages.
+The version of each workspace package is the `version` field in that package.
 
 This directory has no `prepare` script and no `.husky` directory. Run `bun run vet` yourself before you commit. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) in this template runs `bun install --frozen-lockfile` and `bun run vet` on a pull request and on a push to `main`. In the `ts-quality` checkout, GitHub Actions runs [the repository root workflow](../../.github/workflows/ci.yml). The comment in that file says package `.github` workflows are imported history and never execute in this repository.
 
@@ -58,4 +60,4 @@ The same rules for agents are in [AGENTS.md](AGENTS.md).
 
 ## Changesets
 
-`bun changeset`, `bun run version-packages`, and `bun run release` are in `package.json`. `version-packages` is `changeset version`. `release` is `changeset publish`. This package is private, so you can leave those scripts unused.
+`@changesets/cli` is a dev dependency. `bun changeset` runs that package's binary. It is not a script in `package.json`. `package.json` defines `version-packages` as `changeset version` and `release` as `changeset publish`. This package is private, so you can leave those commands unused.

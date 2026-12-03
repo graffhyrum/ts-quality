@@ -28,7 +28,9 @@ The operators live under `src/mutations/`:
 
 ## Exit codes
 
-`src/exit-code.ts` maps each mutation result. A killed mutation and a timed-out mutation map to 0. A survivor maps to 1. A fatal error before any result maps to 2. An errored mutation maps to 3. A failed restore maps to 4. An interrupt maps to 130. When one run has several results, the process exits with the highest of those codes. A timed-out mutation counts as killed in the score printed by `src/report.ts`.
+`src/exit-code.ts` maps each mutation result when no baseline file is present. A killed mutation and a timed-out mutation map to 0. A survivor maps to 1. A fatal error before any result maps to 2. An errored mutation maps to 3. A failed restore maps to 4. An interrupt maps to 130. When one run has several of those results, and no baseline file is present, the process exits with the highest of those codes. A timed-out mutation counts as killed in the score printed by `src/report.ts`.
+
+The CLI reads `.quality/mutate4ts-baseline.json` unless you pass `--baseline`. A missing file leaves the codes above in place. When the file exists, a survivor count at or under the stored count for that file does not fail the run. `computeProcessExit` in `src/file-contract/quality-report.ts` returns 0 for that case. An errored mutation still exits 3. A count above the stored count exits at least 1.
 
 `--help` and a successful `--scan` exit 0 without that score. The reasons for the codes are in [the mutation exit-code decision](docs/adr/0001-mutation-exit-codes.md).
 

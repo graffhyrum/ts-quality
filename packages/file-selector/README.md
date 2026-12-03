@@ -24,7 +24,7 @@ JSON output is one document. The keys are `schema`, `files`, `renames`, and `del
 
 ## What the list leaves out
 
-Deletes are omitted from the text list. A rename's text line is the new path. The run exits 1, with empty stdout, when a selected path differs between the index and the worktree. Exit 2 means a usage error, a directory that is not a git repository, or a git failure. Stdout is empty in that case too.
+Deletes are omitted from the text list. A rename's text line is the new path. Exit 1 writes the reason to stderr and leaves stdout empty. In the default `--staged` mode, that exit means a selected path differs between the index and the worktree. With `--since`, that exit means a selected path differs between `HEAD` and the worktree. A path can match the index and still exit 1 under `--since` when the worktree differs from `HEAD`. Exit 2 means a usage error, a directory that is not a git repository, or a git failure. Stdout is empty in that case too.
 
 `--since <rev>` lists changes in `<rev>...HEAD`. You cannot combine it with `--staged`. `--cwd <dir>` sets the directory used to find the repository. `--version` prints the `version` field from `package.json`.
 
