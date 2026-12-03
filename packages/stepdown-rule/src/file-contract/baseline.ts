@@ -20,7 +20,7 @@ export async function writeBaselineIfChanged(
 	}
 	if (previous === next) return;
 	await fs.mkdir(path.dirname(baselinePath), { recursive: true });
-	await fs.writeFile(baselinePath, next, "utf8");
+	await Bun.write(baselinePath, next);
 }
 
 export async function applyRenamesInMemory(
