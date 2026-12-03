@@ -25,10 +25,12 @@ export function gateSteps(smokeDir: string): readonly GateStep[] {
 
 async function main(): Promise<void> {
   const smokeDir = await mkdtemp(join(tmpdir(), "ts-quality-smoke-"));
-  for (const step of gateSteps(smokeDir)) {
-    console.log(`vet: ${step.label}`);
-    await mustRun(step.argv);
-  }
+  await Promise.all(
+    gateSteps(smokeDir).map((step) => {
+      console.log(`vet: ${step.label}`);
+      return mustRun(step.argv);
+    }),
+  );
 }
 
 if (import.meta.main) {
