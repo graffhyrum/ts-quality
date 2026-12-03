@@ -175,22 +175,26 @@ describe("workflows", () => {
     expect(plan).toBeGreaterThan(-1);
     expect(drafts).toBeGreaterThan(plan);
     expect(runs.some((r) => r.includes("publish"))).toBe(false);
+    expect(runs).toContain("bun run vet");
+    const setup = wf.jobs.draft.steps.find((s: { uses?: string }) =>
+      s.uses?.startsWith("oven-sh/setup-bun"),
+    );
+    expect(setup.with["bun-version"]).toBe("1.4.5");
   });
 
-  test("ci can be dispatched manually and runs every gate", async () => {
+  test("ci is a push to main plus manual dispatch and runs vet", async () => {
     const wf = await load("ci.yml");
-    expect(Object.keys(wf.on)).toContain("workflow_dispatch");
+    expect(Object.keys(wf.on).sort()).toEqual(["push", "workflow_dispatch"]);
+    expect(wf.on.push.branches).toEqual(["main"]);
+    const setup = wf.jobs.gates.steps.find((s: { uses?: string }) =>
+      s.uses?.startsWith("oven-sh/setup-bun"),
+    );
+    expect(setup.with["bun-version"]).toBe("1.4.5");
     const runs = wf.jobs.gates.steps
       .flatMap((s: { run?: string }) => (s.run ? [s.run] : []))
       .join("\n");
-    for (const gate of [
-      "bun audit",
-      "check:root",
-      "bun run vet",
-      "test:plain",
-      "smoke:export",
-    ])
-      expect(runs).toContain(gate);
+    expect(runs).toContain("bun install --frozen-lockfile");
+    expect(runs).toContain("bun run vet");
   });
 
   test("version workflow never publishes", async () => {

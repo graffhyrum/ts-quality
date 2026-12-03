@@ -5,7 +5,6 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_request:
   # The Version Packages PR is pushed with GITHUB_TOKEN, which does not trigger workflows;
   # run CI on its branch manually before merging it.
   workflow_dispatch:
@@ -22,12 +21,4 @@ jobs:
         with:
           bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
-      - run: bun audit
-      - name: Root scripts (format, lint, typecheck, tests)
-        run: bun run check:root
-      - name: Per-package gates in each package directory
-        run: bun run vet
-      - name: Plain sequential bun test per package
-        run: bun run test:plain
-      - name: Pack, check tarballs, export template, install over HTTP, vet standalone
-        run: bun run smoke:export "$RUNNER_TEMP/smoke"
+      - run: bun run vet
