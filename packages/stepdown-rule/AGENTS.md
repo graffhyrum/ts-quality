@@ -36,7 +36,6 @@ bun test                 # run all tests
 bun test tests/fixer.test.ts              # run a single test file
 bun test --test-name-pattern "reorders"   # run tests matching pattern
 bun run build            # build (scripts/build.ts + tsc declarations + host native CLI)
-bun run compile:release  # cross-compile 5 release targets → dist/release/
 bun run compile:bench    # size audit of --compile flag variants
 bun run dev              # run CLI from source
 bun run typecheck        # bun check
@@ -45,7 +44,7 @@ bun run fix              # oxlint --fix + oxfmt --write
 bun run vet              # full pipeline: build → typecheck → fix → custom-hooks → test:coverage
 ```
 
-Native compile output: `dist/stepdown-rule` (Unix) or `dist/stepdown-rule.exe` (Windows), minified (~98 MiB). Package `bin` is `dist/cli.js` (`bun link`). Push tag `v*` → `.github/workflows/release.yml` publishes GitHub Release binaries + `install.sh` / `install.ps1`.
+The CLI runs from `src/cli.ts` through its `#!/usr/bin/env bun` shebang. Users need Bun 1.4.5 or newer. Package `bin` points at that source file. Install the release tarball from ts-quality with `bun add -d https://github.com/graffhyrum/ts-quality/releases/download/stepdown-rule-vX.Y.Z/stepdown-analyzer-X.Y.Z.tgz`. `bun run build` still compiles a native CLI into `dist/` for local development. Releases ship tarballs only.
 
 ## Releases
 

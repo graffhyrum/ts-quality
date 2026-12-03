@@ -34,7 +34,7 @@ The first command is `bun run vet`. It then runs each extra script named for tha
 | Directory | After `vet` |
 | --- | --- |
 | `packages/rule-validator` | `check` |
-| `packages/stepdown-rule` | `lint`, `compile:release` |
+| `packages/stepdown-rule` | `lint` |
 | `packages/crap4ts` | `fmt:check` |
 | `packages/mutate4ts` | `fmt:check`, `build` |
 | `templates/ts-template` | `build` |

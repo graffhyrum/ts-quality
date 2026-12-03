@@ -54,10 +54,10 @@ accepts only `kind: "release"` manifests built at the checked-out commit.
   sha256 of every asset. Drafts are not public and create no tag until a maintainer publishes them.
 - Tools install by release asset URL, e.g.
   `bun add -d https://github.com/<owner>/ts-quality/releases/download/crap4ts-v2.1.4/graffhyrum-crap4ts-2.1.4.tgz`.
-- stepdown-rule standalone binaries: the `stepdown-rule-v<version>` release carries the five platform
-  binaries and `SHA256SUMS`. Download yours from that release page, check it against `SHA256SUMS`,
-  and put it on PATH. `install.sh`/`install.ps1` are not shipped from this repo because they target
-  the original repo's `releases/latest`; the original repo's releases keep them.
+- stepdown-rule runs from `src/cli.ts` through Bun, so users need Bun 1.4.5 or newer. Install its
+  tarball from the `stepdown-rule-v<version>` release with
+  `bun add -d https://github.com/graffhyrum/ts-quality/releases/download/stepdown-rule-v<version>/stepdown-analyzer-<version>.tgz`.
+  Releases carry no platform binaries or checksum file.
 - After a maintainer publishes drafts, `bun scripts/verify-release.ts <planDir> <emptyDir>`
   downloads every asset from its public URL, re-hashes it against the manifest, installs each
   tarball by URL, and runs each bin with `--help`.

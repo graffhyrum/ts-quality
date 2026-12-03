@@ -11,13 +11,7 @@ export type ToolPackage = {
 
 export const TOOL_PACKAGES: readonly ToolPackage[] = [
   { dir: "packages/rule-validator", gates: ["vet", "check"], extraAssets: [] },
-  {
-    dir: "packages/stepdown-rule",
-    gates: ["vet", "lint", "compile:release"],
-    // Platform binaries and SHA256SUMS only. The old repo's install.sh/install.ps1 hardcode
-    // graffhyrum/stepdown-rule releases/latest and are not shipped from this repo.
-    extraAssets: ["dist/release"],
-  },
+  { dir: "packages/stepdown-rule", gates: ["vet", "lint"], extraAssets: [] },
   { dir: "packages/crap4ts", gates: ["vet", "fmt:check"], extraAssets: [] },
   { dir: "packages/file-selector", gates: ["vet"], extraAssets: [] },
   // deslop-please-ts is private: discoverWorkspaceDirs still gates it, but it is not released.
@@ -46,7 +40,7 @@ export const GATED_DIRS: readonly {
  */
 export const EXTRA_GATES: Readonly<Record<string, readonly string[]>> = {
   "packages/rule-validator": ["check"],
-  "packages/stepdown-rule": ["lint", "compile:release"],
+  "packages/stepdown-rule": ["lint"],
   "packages/crap4ts": ["fmt:check"],
   "packages/mutate4ts": ["fmt:check", "build"],
   "templates/ts-template": ["build"],

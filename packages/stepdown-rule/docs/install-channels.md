@@ -1,22 +1,22 @@
 # Install channels
 
-Two publish paths exist. Prefer **GitHub Release** assets for binaries and installers.
+stepdown-rule ships as Bun source in one release tarball. Users need Bun 1.4.5 or newer on PATH.
 
-| Channel | Publishes | Trigger | Use when |
-| --- | --- | --- | --- |
-| **GitHub Release** | Cross-compiled binaries, `SHA256SUMS`, `install.sh`, `install.ps1` | Push tag `v*` (`.github/workflows/release.yml`) | Production installs; pin with `VERSION=vX.Y.Z` |
-| **GitHub Pages** | Short URLs only: `/install`, `/install.ps1` (copies of the tagged install scripts) | Same `v*` tags (`.github/workflows/pages.yml`) | Convenience mirror of release installers |
+| Channel | Publishes | Use when |
+| --- | --- | --- |
+| **GitHub Release** | `stepdown-analyzer-<version>.tgz` on the `stepdown-rule-v<version>` tag from ts-quality releases | Production installs. Pin a version in the URL. |
+| **Bun source** | `src/cli.ts` in any checkout of this repo | Development and review before a release. |
+
+## Install from a tarball
+
+`bun add -d https://github.com/graffhyrum/ts-quality/releases/download/stepdown-rule-v<version>/stepdown-analyzer-<version>.tgz`
+
+The package `bin` points at `src/cli.ts`. Its `#!/usr/bin/env bun` shebang starts Bun when you run `stepdown-rule`.
 
 ## Integrity
 
-- Binaries ship only on Releases with per-asset SHA256 digests in `SHA256SUMS`.
-- `install.sh` / `install.ps1` download the matching Release asset and **refuse to install** on checksum mismatch.
-- Pages does **not** host binaries. It only serves installer scripts from the tagged commit that created the release (not `main` HEAD).
+Release notes list the sha256 of each tarball. Check the digest before you install.
 
-## HEAD drift
+## Run from source
 
-Pages is pinned to release tags (`v*`), not continuous `main` deploys. Until the next tag, editing install scripts on `main` does not change Pages or Release assets. That avoids script drift vs published checksums.
-
-## Commands
-
-See [README Installation](../README.md#installation) for preferred (download → inspect → run) vs pipe-to-shell convenience forms. Release notes from `release.yml` match those README commands.
+Run `bun install` at the repository root, then `bun run dev` inside `packages/stepdown-rule`.
