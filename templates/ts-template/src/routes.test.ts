@@ -190,8 +190,20 @@ test("POST /api/tenants with invalid json returns 400", async () => {
   expect(res.status).toBe(400);
 });
 
+test("POST /api/tenants with non-object json returns 400", async () => {
+  const h = handler();
+  const res = await call(h, "POST", "/api/tenants", null);
+  expect(res.status).toBe(400);
+});
+
 test("unknown route returns 404", async () => {
   const h = handler();
   const res = await call(h, "GET", "/api/nope");
+  expect(res.status).toBe(404);
+});
+
+test("unsupported method on todo route returns 404", async () => {
+  const h = handler();
+  const res = await call(h, "GET", "/api/todos/todo-1");
   expect(res.status).toBe(404);
 });

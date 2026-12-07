@@ -3,17 +3,32 @@
 // ⚠️ arkenv provides type-safe environment variable parsing with validation
 import arkenv from "@arkenv/core";
 
-const env = arkenv({
-  NODE_ENV: "'development' | 'production' | 'test' = 'development'",
-  PORT: "number = 3000",
-});
+export type Config = {
+  readonly nodeEnv: "development" | "production" | "test";
+  readonly isDevelopment: boolean;
+  readonly isProduction: boolean;
+  readonly isTest: boolean;
+  readonly port: number;
+};
 
-export const CONFIG = {
-  nodeEnv: env.NODE_ENV,
-  isDevelopment: env.NODE_ENV === "development",
-  isProduction: env.NODE_ENV === "production",
-  isTest: env.NODE_ENV === "test",
-  port: env.PORT,
-} as const;
+export function loadConfig(
+  env: Record<string, string | undefined> = process.env,
+): Config {
+  const parsed = arkenv(
+    {
+      NODE_ENV: "'development' | 'production' | 'test' = 'development'",
+      PORT: "number = 3000",
+    },
+    { env },
+  );
 
-export type Config = typeof CONFIG;
+  return {
+    nodeEnv: parsed.NODE_ENV,
+    isDevelopment: parsed.NODE_ENV === "development",
+    isProduction: parsed.NODE_ENV === "production",
+    isTest: parsed.NODE_ENV === "test",
+    port: parsed.PORT,
+  };
+}
+
+export const CONFIG: Config = loadConfig();

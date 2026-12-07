@@ -1,166 +1,238 @@
-type Tenant = { id: string; name: string };
-type Todo = { id: string; tenantId: string; title: string; done: boolean };
+import { Effect } from "effect";
+import { type } from "arktype";
 
-const tenantSelect =
-  typeof document !== "undefined"
-    ? (document.getElementById("tenant") as HTMLSelectElement | null)
-    : null;
-const newTenantInput =
-  typeof document !== "undefined"
-    ? (document.getElementById("new-tenant") as HTMLInputElement | null)
-    : null;
-const addTenantButton =
-  typeof document !== "undefined"
-    ? (document.getElementById("add-tenant") as HTMLButtonElement | null)
-    : null;
-const newTodoInput =
-  typeof document !== "undefined"
-    ? (document.getElementById("new-todo") as HTMLInputElement | null)
-    : null;
-const addTodoButton =
-  typeof document !== "undefined"
-    ? (document.getElementById("add-todo") as HTMLButtonElement | null)
-    : null;
-const todosContainer =
-  typeof document !== "undefined"
-    ? (document.getElementById("todos") as HTMLDivElement | null)
-    : null;
+const tenantSchema = type({ id: "string", name: "string" });
+const tenantsSchema = tenantSchema.array();
+const todoSchema = type({
+  id: "string",
+  tenantId: "string",
+  title: "string",
+  done: "boolean",
+});
+const todosSchema = todoSchema.array();
 
-let currentTenantId: string | undefined;
+export type Tenant = typeof tenantSchema.infer;
+export type Todo = typeof todoSchema.infer;
 
-function wireEvents(): void {
-  tenantSelect?.addEventListener("change", () => {
-    currentTenantId = tenantSelect.value;
-    void loadTodos();
+export type Transport = (
+  input: string,
+  init?: RequestInit,
+) => Promise<Response>;
+
+type ClientError = {
+  readonly _tag: "TransportError";
+  readonly cause: unknown;
+};
+
+export type ClientView = {
+  readonly setTenants: (tenants: readonly Tenant[]) => void;
+  readonly setSelectedTenant: (tenantId: string) => void;
+  readonly setTodos: (todos: readonly Todo[]) => void;
+  readonly clearNewTenantInput: () => void;
+  readonly clearNewTodoInput: () => void;
+};
+
+export type TodoClient = {
+  readonly loadTenants: () => Effect.Effect<void, ClientError>;
+  readonly selectTenant: (tenantId: string) => Effect.Effect<void, ClientError>;
+  readonly addTenant: (name: string) => Effect.Effect<void, ClientError>;
+  readonly addTodo: (title: string) => Effect.Effect<void, ClientError>;
+  readonly toggleTodo: (id: string) => Effect.Effect<void, ClientError>;
+  readonly deleteTodo: (id: string) => Effect.Effect<void, ClientError>;
+};
+
+type ClientState = {
+  currentTenantId: string | undefined;
+};
+
+export function createTodoClient(
+  transport: Transport,
+  view: ClientView,
+): TodoClient {
+  const state: ClientState = { currentTenantId: undefined };
+
+  return {
+    loadTenants: () => loadTenants(state, transport, view),
+    selectTenant: (tenantId) => selectTenant(state, transport, view, tenantId),
+    addTenant: (name) => addTenant(state, transport, view, name),
+    addTodo: (title) => addTodo(state, transport, view, title),
+    toggleTodo: (id) => toggleTodo(state, transport, view, id),
+    deleteTodo: (id) => deleteTodo(state, transport, view, id),
+  };
+}
+
+function addTenant(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+  name: string,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const response = yield* sendRequest(transport, "/api/tenants", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (!response.ok) return;
+    const tenant = yield* decodeJson(response, tenantSchema);
+    if (tenant === undefined) return;
+    yield* Effect.sync(() => {
+      view.clearNewTenantInput();
+      state.currentTenantId = tenant.id;
+    });
+    yield* loadTenants(state, transport, view);
   });
-  addTenantButton?.addEventListener("click", () => {
-    void addTenant();
-  });
-  addTodoButton?.addEventListener("click", () => {
-    void addTodo();
-  });
-  todosContainer?.addEventListener("change", (event) => {
-    const target = event.target as HTMLInputElement | null;
-    if (target?.dataset.id !== undefined) {
-      void toggleTodo(target.dataset.id);
+}
+
+function loadTenants(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const response = yield* sendRequest(transport, "/api/tenants");
+    if (!response.ok) return;
+    const tenants = yield* decodeJson(response, tenantsSchema);
+    if (tenants === undefined) return;
+    const selectedTenantId = yield* Effect.sync(() => {
+      view.setTenants(tenants);
+      if (state.currentTenantId === undefined && tenants.length > 0) {
+        state.currentTenantId = tenants[0]?.id;
+      }
+      if (state.currentTenantId !== undefined) {
+        view.setSelectedTenant(state.currentTenantId);
+      }
+      return state.currentTenantId;
+    });
+    if (selectedTenantId !== undefined) {
+      yield* loadTodos(selectedTenantId, transport, view);
     }
   });
-  todosContainer?.addEventListener("click", (event) => {
-    const target = event.target as HTMLElement | null;
-    const id = target?.dataset.delete;
-    if (id !== undefined) void deleteTodo(id);
+}
+
+function selectTenant(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+  tenantId: string,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    yield* Effect.sync(() => {
+      state.currentTenantId = tenantId;
+    });
+    yield* loadTodos(tenantId, transport, view);
   });
 }
 
-async function addTenant(): Promise<void> {
-  const name = newTenantInput?.value ?? "";
-  const response = await fetch("/api/tenants", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name }),
+function addTodo(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+  title: string,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const tenantId = state.currentTenantId;
+    if (tenantId === undefined) return;
+    const response = yield* sendRequest(transport, "/api/todos", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tenantId, title }),
+    });
+    if (!response.ok) return;
+    yield* Effect.sync(() => view.clearNewTodoInput());
+    yield* loadSelectedTodos(state, transport, view);
   });
-  if (!response.ok) return;
-  const tenant = (await response.json()) as { id: string };
-  if (newTenantInput !== null) newTenantInput.value = "";
-  currentTenantId = tenant.id;
-  await loadTenants();
-  if (tenantSelect !== null && currentTenantId !== undefined) {
-    tenantSelect.value = currentTenantId;
-  }
 }
 
-async function addTodo(): Promise<void> {
-  const title = newTodoInput?.value ?? "";
-  if (currentTenantId === undefined) return;
-  const response = await fetch("/api/todos", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ tenantId: currentTenantId, title }),
+function toggleTodo(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+  id: string,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const tenantId = state.currentTenantId;
+    if (tenantId === undefined) return;
+    const response = yield* sendRequest(
+      transport,
+      `/api/todos/${encodeURIComponent(id)}?tenantId=${encodeURIComponent(tenantId)}`,
+      { method: "PATCH" },
+    );
+    if (!response.ok) return;
+    yield* loadSelectedTodos(state, transport, view);
   });
-  if (!response.ok) return;
-  if (newTodoInput !== null) newTodoInput.value = "";
-  await loadTodos();
 }
 
-async function toggleTodo(id: string): Promise<void> {
-  if (currentTenantId === undefined) return;
-  await fetch(
-    `/api/todos/${encodeURIComponent(id)}?tenantId=${encodeURIComponent(currentTenantId)}`,
-    { method: "PATCH" },
-  );
-  await loadTodos();
+function deleteTodo(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+  id: string,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const tenantId = state.currentTenantId;
+    if (tenantId === undefined) return;
+    const response = yield* sendRequest(
+      transport,
+      `/api/todos/${encodeURIComponent(id)}?tenantId=${encodeURIComponent(tenantId)}`,
+      { method: "DELETE" },
+    );
+    if (!response.ok) return;
+    yield* loadSelectedTodos(state, transport, view);
+  });
 }
 
-async function deleteTodo(id: string): Promise<void> {
-  if (currentTenantId === undefined) return;
-  await fetch(
-    `/api/todos/${encodeURIComponent(id)}?tenantId=${encodeURIComponent(currentTenantId)}`,
-    {
-      method: "DELETE",
+function loadSelectedTodos(
+  state: ClientState,
+  transport: Transport,
+  view: ClientView,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const tenantId = state.currentTenantId;
+    if (tenantId === undefined) return;
+    yield* loadTodos(tenantId, transport, view);
+  });
+}
+
+function loadTodos(
+  tenantId: string,
+  transport: Transport,
+  view: ClientView,
+): Effect.Effect<void, ClientError> {
+  return Effect.gen(function* () {
+    const response = yield* sendRequest(
+      transport,
+      `/api/todos?tenantId=${encodeURIComponent(tenantId)}`,
+    );
+    if (!response.ok) return;
+    const todos = yield* decodeJson(response, todosSchema);
+    if (todos === undefined) return;
+    yield* Effect.sync(() => view.setTodos(todos));
+  });
+}
+
+function sendRequest(
+  transport: Transport,
+  input: string,
+  init?: RequestInit,
+): Effect.Effect<Response, ClientError> {
+  return Effect.tryPromise({
+    try: () => transport(input, init),
+    catch: (cause) => ({ _tag: "TransportError" as const, cause }),
+  });
+}
+
+function decodeJson<T>(
+  response: Response,
+  schema: (data: unknown) => T | type.errors,
+): Effect.Effect<T | undefined> {
+  return Effect.tryPromise({
+    try: async () => {
+      const parsed: unknown = await response.json();
+      const result = schema(parsed);
+      if (result instanceof type.errors) return undefined;
+      return result;
     },
-  );
-  await loadTodos();
-}
-
-async function loadTenants(): Promise<void> {
-  const response = await fetch("/api/tenants");
-  if (!response.ok) return;
-  const parsed: unknown = await response.json();
-  if (!Array.isArray(parsed)) return;
-  const tenants = parsed as Tenant[];
-  if (tenantSelect !== null) {
-    tenantSelect.innerHTML = renderTenantOptions(tenants);
-  }
-  if (tenants.length > 0 && currentTenantId === undefined) {
-    currentTenantId = tenants[0]?.id;
-    if (tenantSelect !== null && currentTenantId !== undefined) {
-      tenantSelect.value = currentTenantId;
-    }
-  }
-  await loadTodos();
-}
-
-async function loadTodos(): Promise<void> {
-  if (currentTenantId === undefined) return;
-  const response = await fetch(
-    `/api/todos?tenantId=${encodeURIComponent(currentTenantId)}`,
-  );
-  if (!response.ok) return;
-  const parsed: unknown = await response.json();
-  if (!Array.isArray(parsed)) return;
-  const todos = parsed as Todo[];
-  if (todosContainer !== null) {
-    todosContainer.innerHTML = renderTodos(todos);
-  }
-}
-
-export function renderTenantOptions(tenants: readonly Tenant[]): string {
-  return tenants
-    .map(
-      (tenant) =>
-        `<option value="${escapeHtml(tenant.id)}">${escapeHtml(tenant.name)}</option>`,
-    )
-    .join("");
-}
-
-export function renderTodos(todos: readonly Todo[]): string {
-  return todos
-    .map(
-      (todo) =>
-        `<div class="todo"><input type="checkbox" data-id="${escapeHtml(todo.id)}" ${todo.done ? "checked" : ""}/><span class="${todo.done ? "done" : ""}">${escapeHtml(todo.title)}</span><button data-delete="${escapeHtml(todo.id)}">x</button></div>`,
-    )
-    .join("");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-if (typeof document !== "undefined") {
-  wireEvents();
-  void loadTenants();
+    catch: () => ({ _tag: "InvalidJson" as const }),
+  }).pipe(Effect.catch(() => Effect.succeed(undefined)));
 }

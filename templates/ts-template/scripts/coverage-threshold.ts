@@ -1,58 +1,112 @@
-import { capture, type Capture } from "./capture.ts";
+import {
+  COVERAGE_TARGET,
+  runCoverageTests,
+  type StepOutcome,
+} from "./capture.ts";
 
-// Green baseline for this sample: every gated file is fully covered.
 const FUNCTION_THRESHOLD = 100;
 const LINE_THRESHOLD = 100;
+
+const sourceMatcher = new Bun.Glob(COVERAGE_TARGET.sourceGlob);
+const excludeMatchers = COVERAGE_TARGET.excludePatterns.map(
+  (pattern) => new Bun.Glob(pattern),
+);
+const extraGatedFiles: ReadonlySet<string> = new Set(
+  COVERAGE_TARGET.extraFiles,
+);
 
 if (import.meta.main) {
   await main();
 }
 
 async function main(): Promise<void> {
-  const run = await capture(
-    ["bun", "test", "--coverage", "--coverage-reporter=lcov"],
-    {
-      env: { AGENT: "1" },
-    },
-  );
-  if (run.exitCode !== 0) reportTestFailure(run);
-
-  const lcovFile = Bun.file("coverage/lcov.info");
-  if (!(await lcovFile.exists())) {
-    process.stderr.write(
-      "coverage threshold failed: coverage/lcov.info is missing\n",
-    );
-    process.exit(1);
+  const testOutcome = await runCoverageTests();
+  if (testOutcome.kind !== "passed") {
+    const exitCode = testOutcome.kind === "failed" ? testOutcome.exitCode : 130;
+    process.stderr.write(`coverage: test failed (exit ${exitCode})\n`);
+    if (testOutcome.stdout.length > 0) process.stdout.write(testOutcome.stdout);
+    if (testOutcome.stderr.length > 0) process.stderr.write(testOutcome.stderr);
+    process.exit(exitCode);
   }
+  const thresholdOutcome = await checkCoverageThreshold();
+  if (thresholdOutcome.kind === "failed") {
+    process.stderr.write(thresholdOutcome.stderr);
+    process.exit(thresholdOutcome.exitCode);
+  }
+  if (thresholdOutcome.kind === "cancelled") {
+    process.exit(130);
+  }
+}
 
-  const records = parseLcov(await lcovFile.text());
+export async function checkCoverageThreshold(
+  signal?: AbortSignal,
+): Promise<StepOutcome> {
+  if (signal?.aborted) {
+    return { kind: "cancelled", stdout: "", stderr: "" };
+  }
+  const lcovFile = Bun.file(COVERAGE_TARGET.lcovPath);
+  if (!(await lcovFile.exists())) {
+    return {
+      kind: "failed",
+      exitCode: 1,
+      stdout: "",
+      stderr: `coverage threshold failed: ${COVERAGE_TARGET.lcovPath} is missing\n`,
+    };
+  }
+  const lcovText = await lcovFile.text();
+  if (signal?.aborted) {
+    return { kind: "cancelled", stdout: "", stderr: "" };
+  }
   const sources = await listEligibleSources();
-  reportCoverage(collectFailures(records, sources));
+  if (signal?.aborted) {
+    return { kind: "cancelled", stdout: "", stderr: "" };
+  }
+  const failures = evaluateCoverage(lcovText, sources);
+  if (failures.length === 0) {
+    return { kind: "passed" };
+  }
+  return {
+    kind: "failed",
+    exitCode: 1,
+    stdout: "",
+    stderr: `coverage threshold failed\n${failures.join("\n")}\n`,
+  };
 }
 
-function reportTestFailure(run: Capture): never {
-  if (run.stdout.length > 0) process.stdout.write(run.stdout);
-  if (run.stderr.length > 0) process.stderr.write(run.stderr);
-  process.exit(run.exitCode);
+export async function listEligibleSources(): Promise<readonly string[]> {
+  const found: string[] = [];
+  for await (const file of sourceMatcher.scan(".")) {
+    const path = normalizePath(file);
+    if (!isGatedFile(path)) continue;
+    found.push(path);
+  }
+  await Promise.all(
+    [...extraGatedFiles].map(async (extra) => {
+      if (await Bun.file(extra).exists()) found.push(extra);
+    }),
+  );
+  return found;
 }
 
-function reportCoverage(failures: readonly string[]): void {
-  if (failures.length === 0) return;
-  process.stderr.write("coverage threshold failed\n");
-  for (const failure of failures) process.stderr.write(`${failure}\n`);
-  process.exit(1);
-}
-
-export function collectFailures(
-  files: readonly FileCoverage[],
+export function evaluateCoverage(
+  lcovText: string,
   sources: readonly string[],
 ): string[] {
-  if (sources.length === 0) return ["no eligible source files"];
-  const missing = missingRecords(files, sources);
-  const low = files
+  const gatedSources = sources.map(normalizePath).filter(isGatedFile);
+  if (gatedSources.length === 0) return ["no eligible source files"];
+  const records = parseLcov(lcovText);
+  const missing = missingRecords(records, gatedSources);
+  const low = records
     .filter((file) => isGatedFile(normalizePath(file.path)))
     .flatMap(failureForFile);
   return [...missing, ...low];
+}
+
+export function isGatedFile(file: string): boolean {
+  const path = normalizePath(file);
+  if (excludeMatchers.some((matcher) => matcher.match(path))) return false;
+  if (extraGatedFiles.has(path)) return true;
+  return sourceMatcher.match(path);
 }
 
 function missingRecords(
@@ -81,16 +135,17 @@ function failureForFile(file: FileCoverage): string[] {
   ];
 }
 
-async function listEligibleSources(): Promise<readonly string[]> {
-  const found: string[] = [];
-  const glob = new Bun.Glob("src/**/*.ts");
-  for await (const file of glob.scan(".")) {
-    const path = normalizePath(file);
-    if (!isGatedFile(path)) continue;
-    found.push(path);
-  }
-  if (await Bun.file("config.ts").exists()) found.push("config.ts");
-  return found;
+function normalizePath(file: string): string {
+  const slash = file.replaceAll("\\", "/");
+  const cwd = `${process.cwd().replaceAll("\\", "/")}/`;
+  const relative = slash.startsWith(cwd) ? slash.slice(cwd.length) : slash;
+  if (relative.startsWith("./")) return relative.slice(2);
+  return relative;
+}
+
+function percent(hit: number, found: number): number {
+  if (found === 0) return 100;
+  return (hit / found) * 100;
 }
 
 type FileCoverage = {
@@ -132,24 +187,4 @@ function readField(record: string, prefix: string): string | undefined {
     if (line.startsWith(prefix)) return line.slice(prefix.length).trim();
   }
   return undefined;
-}
-
-function normalizePath(file: string): string {
-  const slash = file.replaceAll("\\", "/");
-  const cwd = `${process.cwd().replaceAll("\\", "/")}/`;
-  const relative = slash.startsWith(cwd) ? slash.slice(cwd.length) : slash;
-  if (relative.startsWith("./")) return relative.slice(2);
-  return relative;
-}
-
-function isGatedFile(file: string): boolean {
-  if (file.endsWith(".test.ts")) return false;
-  if (file === "src/client.ts") return false;
-  if (file === "config.ts") return true;
-  return file.startsWith("src/");
-}
-
-function percent(hit: number, found: number): number {
-  if (found === 0) return 100;
-  return (hit / found) * 100;
 }

@@ -3,10 +3,11 @@ import { createStore } from "./store.ts";
 import { CONFIG } from "../config.ts";
 import { createApiHandler } from "./routes.ts";
 
-const store = createStore();
-const apiHandler = createApiHandler(store);
-
-function startServer(port: number): ReturnType<typeof Bun.serve> {
+function startServer(
+  port = CONFIG.port,
+  store = createStore(),
+): ReturnType<typeof Bun.serve> {
+  const apiHandler = createApiHandler(store);
   return Bun.serve({
     port,
     routes: {
@@ -17,6 +18,6 @@ function startServer(port: number): ReturnType<typeof Bun.serve> {
 }
 
 // prettier-ignore
-if (import.meta.main) console.log(`Todo app listening on http://localhost:${startServer(CONFIG.port).port}`);
+if (import.meta.main) console.log(`Todo app listening on http://localhost:${startServer().port}`);
 
-export { startServer, createStore };
+export { startServer };
