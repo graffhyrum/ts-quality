@@ -1,18 +1,42 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "mutate4ts",
+  "name": "@graffhyrum/mutate4ts",
   "version": "3.0.0",
-  "private": true,
   "description": "Mutation testing for TypeScript",
+  "keywords": [
+    "code-quality",
+    "mutation-testing",
+    "testing",
+    "typescript"
+  ],
+  "homepage": "https://github.com/graffhyrum/ts-quality/tree/main/packages/mutate4ts#readme",
+  "bugs": {
+    "url": "https://github.com/graffhyrum/ts-quality/issues"
+  },
+  "license": "MIT",
+  "author": "Joshua Pendragon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/graffhyrum/ts-quality.git",
+    "directory": "packages/mutate4ts"
+  },
   "bin": {
     "mutate4ts": "src/index.ts"
   },
   "files": [
     "dist/**",
     "src/**/*.ts",
-    "!src/**/*.test.ts"
+    "!src/**/*.test.ts",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
+  "type": "module",
   "main": "dist/index.js",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "scripts": {
     "build": "bun run scripts/build.ts",
     "test": "bun test",
@@ -34,9 +58,9 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@graff/rule-validator": "workspace:*",
     "@graffhyrum/crap4ts": "workspace:*",
-    "@stepdown/analyzer": "workspace:*",
+    "@graffhyrum/rule-validator": "workspace:*",
+    "@graffhyrum/stepdown-rule": "workspace:*",
     "@types/bun": "^1.4.5",
     "oxlint": "^1.55.0",
     "oxlint-tsgolint": "^0.16.0"
@@ -48,6 +72,9 @@
     "@typescript/native-preview": {
       "optional": true
     }
+  },
+  "engines": {
+    "bun": "^1.4.5"
   },
   "packageManager": "bun@1.4.5"
 }

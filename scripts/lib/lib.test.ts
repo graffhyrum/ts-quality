@@ -14,8 +14,8 @@ import {
 
 describe("workspace naming", () => {
   test("tarball names match bun pm pack output", () => {
-    expect(tarballName("@graff/rule-validator", "1.2.0")).toBe(
-      "graff-rule-validator-1.2.0.tgz",
+    expect(tarballName("@graffhyrum/rule-validator", "1.2.0")).toBe(
+      "graffhyrum-rule-validator-1.2.0.tgz",
     );
     expect(tarballName("mutate4ts", "1.0.0")).toBe("mutate4ts-1.0.0.tgz");
   });

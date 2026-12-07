@@ -1,8 +1,25 @@
 {
-	"name": "@graff/rule-validator",
+	"$schema": "https://json.schemastore.org/package.json",
+	"name": "@graffhyrum/rule-validator",
 	"version": "1.4.0",
-	"private": true,
+	"description": "Checks TypeScript and JavaScript files against lint rules",
+	"keywords": [
+		"code-quality",
+		"linter",
+		"static-analysis",
+		"typescript"
+	],
+	"homepage": "https://github.com/graffhyrum/ts-quality/tree/main/packages/rule-validator#readme",
+	"bugs": {
+		"url": "https://github.com/graffhyrum/ts-quality/issues"
+	},
 	"license": "MIT",
+	"author": "Joshua Pendragon",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/graffhyrum/ts-quality.git",
+		"directory": "packages/rule-validator"
+	},
 	"bin": {
 		"rule-validator": "./src/cli.ts"
 	},
@@ -10,6 +27,7 @@
 		"src",
 		"dist",
 		"README.md",
+		"CHANGELOG.md",
 		"LICENSE",
 		"!**/*.test.ts"
 	],
@@ -19,6 +37,10 @@
 	"exports": {
 		".": "./dist/index.js",
 		"./cli": "./dist/cli.js"
+	},
+	"publishConfig": {
+		"access": "public",
+		"registry": "https://registry.npmjs.org"
 	},
 	"scripts": {
 		"build": "bun scripts/build.ts && bun run build:declaration",
@@ -47,11 +69,15 @@
 	},
 	"devDependencies": {
 		"@graffhyrum/crap4ts": "workspace:*",
-		"@stepdown/analyzer": "workspace:*",
+		"@graffhyrum/stepdown-rule": "workspace:*",
 		"@types/bun": "^1.4.5",
 		"@types/node": "^26.6.5",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"oxfmt": "^0.74.0",
 		"oxlint": "^1.89.0"
-	}
+	},
+	"engines": {
+		"bun": "^1.4.5"
+	},
+	"packageManager": "bun@1.4.5"
 }

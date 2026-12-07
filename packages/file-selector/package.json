@@ -1,9 +1,25 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "@graffhyrum/file-selector",
   "version": "0.2.0",
-  "private": true,
   "description": "List staged git paths for file-scoped quality gates",
+  "keywords": [
+    "file-selector",
+    "git",
+    "quality-gate",
+    "staged-files"
+  ],
   "license": "MIT",
+  "author": "Joshua Pendragon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/graffhyrum/ts-quality.git",
+    "directory": "packages/file-selector"
+  },
+  "bugs": {
+    "url": "https://github.com/graffhyrum/ts-quality/issues"
+  },
+  "homepage": "https://github.com/graffhyrum/ts-quality/tree/main/packages/file-selector#readme",
   "type": "module",
   "bin": {
     "file-selector": "src/cli.ts"
@@ -11,8 +27,18 @@
   "files": [
     "src/**/*.ts",
     "!src/**/*.test.ts",
-    "CHANGELOG.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
+  "engines": {
+    "bun": "^1.4.5"
+  },
+  "packageManager": "bun@1.4.5",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
   "scripts": {
     "fmt": "bun fmt --no-script src package.json tsconfig.json",
     "fmt:check": "bun fmt --no-script --check src package.json tsconfig.json",

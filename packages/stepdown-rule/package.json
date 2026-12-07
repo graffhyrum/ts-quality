@@ -1,8 +1,7 @@
 {
 	"$schema": "https://json.schemastore.org/package.json",
-	"name": "@stepdown/analyzer",
+	"name": "@graffhyrum/stepdown-rule",
 	"version": "0.6.0",
-	"private": true,
 	"description": "TypeScript AST analyzer that enforces the stepdown rule for function organization",
 	"keywords": [
 		"ast",
@@ -12,11 +11,16 @@
 		"stepdown-rule",
 		"typescript"
 	],
+	"homepage": "https://github.com/graffhyrum/ts-quality/tree/main/packages/stepdown-rule#readme",
+	"bugs": {
+		"url": "https://github.com/graffhyrum/ts-quality/issues"
+	},
 	"license": "MIT",
-	"author": "",
+	"author": "Joshua Pendragon",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/graffhyrum/stepdown-rule.git"
+		"url": "git+https://github.com/graffhyrum/ts-quality.git",
+		"directory": "packages/stepdown-rule"
 	},
 	"bin": {
 		"stepdown-rule": "./src/cli.ts"
@@ -27,13 +31,19 @@
 		"!dist/stepdown-rule",
 		"!dist/release",
 		"README.md",
+		"CHANGELOG.md",
 		"SKILL.md",
 		"stepdown-schema.json",
+		"LICENSE",
 		"!**/*.test.ts"
 	],
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
+	"publishConfig": {
+		"access": "public",
+		"registry": "https://registry.npmjs.org"
+	},
 	"scripts": {
 		"build": "bun scripts/build.ts && bun run build:declaration",
 		"build:declaration": "tsc --emitDeclarationOnly --project tsconfig.types.json",
@@ -60,8 +70,8 @@
 		"typescript": "^6.0.3"
 	},
 	"devDependencies": {
-		"@graff/rule-validator": "workspace:*",
 		"@graffhyrum/crap4ts": "workspace:*",
+		"@graffhyrum/rule-validator": "workspace:*",
 		"@types/bun": "^1.4.5",
 		"@types/node": "^26.6.11",
 		"oxfmt": "^0.74.0",
@@ -69,5 +79,6 @@
 	},
 	"engines": {
 		"bun": "^1.4.5"
-	}
+	},
+	"packageManager": "bun@1.4.5"
 }

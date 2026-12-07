@@ -1,16 +1,26 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "@graffhyrum/crap4ts",
   "version": "2.2.0",
   "description": "CRAP score calculator for TypeScript/JavaScript codebases",
+  "keywords": [
+    "code-quality",
+    "complexity",
+    "coverage",
+    "crap",
+    "typescript"
+  ],
+  "homepage": "https://github.com/graffhyrum/ts-quality/tree/main/packages/crap4ts#readme",
+  "bugs": {
+    "url": "https://github.com/graffhyrum/ts-quality/issues"
+  },
+  "license": "MIT",
+  "author": "Joshua Pendragon",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/graffhyrum/crap4ts.git"
+    "url": "git+https://github.com/graffhyrum/ts-quality.git",
+    "directory": "packages/crap4ts"
   },
-  "bugs": {
-    "url": "https://github.com/graffhyrum/crap4ts/issues"
-  },
-  "homepage": "https://github.com/graffhyrum/crap4ts#readme",
-  "license": "MIT",
   "bin": {
     "crap4ts": "src/index.ts"
   },
@@ -18,11 +28,13 @@
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
+  "type": "module",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
-    "access": "restricted"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "scripts": {
     "lint": "bunx oxlint --quiet src/",
@@ -41,10 +53,14 @@
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@graffhyrum/rule-validator": "workspace:*",
+    "@graffhyrum/stepdown-rule": "workspace:*",
     "@types/bun": "^1.4.5",
     "oxfmt": "^0.74.0",
-    "oxlint": "1.52.0",
-    "@graff/rule-validator": "workspace:*",
-    "@stepdown/analyzer": "workspace:*"
-  }
+    "oxlint": "1.52.0"
+  },
+  "engines": {
+    "bun": "^1.4.5"
+  },
+  "packageManager": "bun@1.4.5"
 }
