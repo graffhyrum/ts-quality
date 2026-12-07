@@ -1,6 +1,6 @@
 # ts-quality
 
-ts-quality is a private Bun workspace for TypeScript quality tools and one project template. You use it when you want those packages in one checkout, with one lockfile and one gate.
+ts-quality is a Bun workspace for TypeScript quality tools and one project template. You use it when you want those packages in one checkout, with one lockfile and one gate.
 
 The root package is `ts-quality`. `package.json` sets `"private": true`, `"packageManager": "bun@1.4.5"`, and `"type": "module"`. `workspaces` is `packages/*` and `templates/*`. `bunfig.toml` sets `linker = "isolated"`. Each package sees only the dependencies it declares.
 
