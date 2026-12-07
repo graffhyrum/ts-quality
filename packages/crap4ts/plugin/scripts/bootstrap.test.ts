@@ -54,7 +54,7 @@ describe("planBootstrap", () => {
     });
   });
 
-  test("no token → needs-token with reference", () => {
+  test("public npm needs no token → ready with install command", () => {
     expect(
       planBootstrap({
         bunPath: "/bun",
@@ -63,9 +63,9 @@ describe("planBootstrap", () => {
       }),
     ).toEqual({
       version: 1,
-      code: "needs-token",
-      message: "GitHub Packages auth token is missing from npmrc",
-      reference: "github-packages.md",
+      code: "ready",
+      message: "bun add -d @graffhyrum/crap4ts",
+      reference: null,
     });
   });
 
@@ -176,7 +176,11 @@ describe("runBootstrap", () => {
         exists: () => true,
         readText: () => "//npm.pkg.github.com/:_authToken=tok\n",
       },
-      runner: async () => ({ exitCode: 1, stdout: "", stderr: "EACCES denied" }),
+      runner: async () => ({
+        exitCode: 1,
+        stdout: "",
+        stderr: "EACCES denied",
+      }),
       writer: { writeText: () => {}, mkdirp: () => {}, copyFile: () => {} },
       cwd: "/proj",
       templatePath: "/plugin/templates/gate.yml",
@@ -372,7 +376,7 @@ describe("bootstrap main", () => {
     expect(template).toContain("bun test --coverage");
   });
 
-  test("the script entry returns needs-token when npmrc is absent", async () => {
+  test("the script entry works when npmrc is absent", async () => {
     const home = mkdtempSync(join(tmpdir(), "crap-home-"));
     const cwd = mkdtempSync(join(tmpdir(), "crap-cwd-"));
     try {
@@ -384,9 +388,9 @@ describe("bootstrap main", () => {
         stdin: "ignore",
       });
       const stdout = await new Response(proc.stdout).text();
-      expect(await proc.exited).toBe(2);
-      expect(JSON.parse(stdout).code).toBe("needs-token");
-      expect(JSON.parse(stdout).reference).toBe("github-packages.md");
+      expect(await proc.exited).toBe(0);
+      expect(JSON.parse(stdout).code).toBe("ready");
+      expect(JSON.parse(stdout).reference).toBe(null);
     } finally {
       rmSync(home, { recursive: true, force: true });
       rmSync(cwd, { recursive: true, force: true });

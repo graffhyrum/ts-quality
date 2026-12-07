@@ -12,6 +12,7 @@
     "postinstall": "bun scripts/install-hooks.ts",
     "test:plain": "bun scripts/vet-all.ts --plain-tests",
     "check:root": "bun run fmt:check && bun run lint && bun run typecheck && bun run test:scripts",
+    "check:npm": "bun scripts/check-npm-publish.ts",
     "fmt": "bun fmt --no-script scripts package.json",
     "fmt:check": "bun fmt --no-script --check scripts package.json",
     "lint": "oxlint scripts",
@@ -20,7 +21,8 @@
     "release:plan": "bun scripts/release-plan.ts",
     "smoke:export": "bun scripts/smoke-export.ts",
     "changeset": "changeset",
-    "version-packages": "changeset version && bun install"
+    "version-packages": "changeset version && bun install",
+    "publish:npm": "changeset publish"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

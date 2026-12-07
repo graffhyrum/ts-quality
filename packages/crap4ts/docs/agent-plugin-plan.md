@@ -73,7 +73,7 @@ Empty `actions` means no in-repo function was named. The project can still be fl
 
 Source of truth is the current tree, not the README where they disagree.
 
-- Package `@graffhyrum/crap4ts`. Bin runs `src/index.ts` on Bun. Published to GitHub Packages. Restricted. License UNLICENSED. No `engines` field.
+- Package `@graffhyrum/crap4ts`. Bin runs `src/index.ts` on Bun. Published to the public npm registry. License MIT. Bun 1.4.5 engine.
 - Config is argv only. No config file in the CLI.
 - `--init` detects Bun only. It writes `bunfig.toml` for LCOV when missing. It prints `crap4ts -c coverage/lcov.info -f lcov`. If `bunfig.toml` exists, it skips the write and still exits 0.
 - Bare `crap4ts` reads `./coverage/coverage-final.json`.
@@ -92,15 +92,15 @@ Source of truth is the current tree, not the README where they disagree.
 
 Descriptions are one sentence. Bodies are routers. A skill reads at most one reference, and only when the script names it.
 
-| Skill | Triggers | Body |
-| --- | --- | --- |
-| `crap4ts-bootstrap` | add, install, configure | Run `scripts/bootstrap.ts`. Obey its JSON. |
-| `crap4ts-gate` | run the gate, is the project flagged | Run `scripts/gate.ts`. Repeat exit, crappyCount, crappyPercent. |
-| `crap4ts-triage` | gate exited 1, or what to change | Run `scripts/triage.ts`. Read the named reference. Follow that reference. Run the gate script again. |
+| Skill               | Triggers                             | Body                                                                                                 |
+| ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `crap4ts-bootstrap` | add, install, configure              | Run `scripts/bootstrap.ts`. Obey its JSON.                                                           |
+| `crap4ts-gate`      | run the gate, is the project flagged | Run `scripts/gate.ts`. Repeat exit, crappyCount, crappyPercent.                                      |
+| `crap4ts-triage`    | gate exited 1, or what to change     | Run `scripts/triage.ts`. Read the named reference. Follow that reference. Run the gate script again. |
 
 Bootstrap does not score. The gate skill does not choose an edit. Triage does not install.
 
-Bootstrap without `--apply` prints `bun add` and stops. It does not invent a GitHub token. With `--apply`, it installs, runs `bunx crap4ts --init`, and writes the default `GateConfig`. It does not parse `--init` stdout. With `--ci`, it copies `templates/gate.yml` to `.github/workflows/crap4ts.yml`. The workflow authenticates to GitHub Packages with `secrets.GITHUB_TOKEN` and `packages: read`, then runs `bun test --coverage` and `bunx crap4ts` with the same default coverage path and thresholds. The token works only after that repository is granted read access to the package. The workflow fails on exit 1.
+Bootstrap without `--apply` prints `bun add` and stops. With `--apply`, it installs, runs `bunx crap4ts --init`, and writes the default `GateConfig`. It does not parse `--init` stdout. With `--ci`, it copies `templates/gate.yml` to `.github/workflows/crap4ts.yml`. The workflow runs `bun test --coverage` and `bunx crap4ts` with the same default coverage path and thresholds. The package is public on npm, so no token or `packages: read` permission is needed. The workflow fails on exit 1.
 
 `gate.ts` and bootstrap spawn `bunx crap4ts`, not a bare `crap4ts` on `PATH`.
 
