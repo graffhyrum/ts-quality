@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+
+// Process-level smoke only. The file-contract behaviours (baselines, renames,
+// selection, usage errors) are asserted in-process in
+// tests/contract-runner-in-process.test.ts and tests/file-contract-units.test.ts.
+// Keep here only what needs a real process: CLI wiring and stdin scale.
 
 const CLI = path.join(import.meta.dir, "cli.ts");
 
@@ -42,7 +47,11 @@ const cleanData = (data: string): string => data.trim();
 
 type RunResult = { exitCode: number; stdout: string; stderr: string };
 
-async function runStepdown(cwd: string, args: string[], stdin?: string): Promise<RunResult> {
+async function runStepdown(
+  cwd: string,
+  args: string[],
+  stdin?: string,
+): Promise<RunResult> {
   const proc = Bun.spawn({
     cmd: ["bun", "run", CLI, ...args],
     cwd,
@@ -77,9 +86,8 @@ function parseReport(stdout: string) {
   };
 }
 
-describe("file-scoped contract", () => {
+describe("file-scoped contract smoke", () => {
   let root: string;
-  const previousCwd = process.cwd();
 
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "sd-contract-"));
@@ -87,7 +95,6 @@ describe("file-scoped contract", () => {
   });
 
   afterEach(async () => {
-    process.chdir(previousCwd);
     await rm(root, { recursive: true, force: true });
   });
 
@@ -168,287 +175,9 @@ describe("file-scoped contract", () => {
     expect(report.files).toEqual([]);
   });
 
-  it("legacy pattern with zero matches is exit 2 with no JSON under --report json", async () => {
-    const run = await runStepdown(root, ["analyze", "--report", "json", "src/no-match-*.ts"]);
-    expect(run.exitCode).toBe(2);
-    expect(run.stdout).toBe("");
-  });
-
-  it("legacy pattern with zero matches is exit 3 in default mode", async () => {
-    const run = await runStepdown(root, ["analyze", "src/no-match-*.ts"]);
-    expect(run.exitCode).toBe(3);
-  });
-
-  it("unlisted file violations do not fail a scoped run", async () => {
-    await writeFile(path.join(root, "src", "hidden-dirty.ts"), dirtySource);
-    const baselinePath = path.join(root, ".quality", "stepdown-rule-baseline.json");
-    await mkdir(path.dirname(baselinePath), { recursive: true });
-    await writeFile(baselinePath, `{"version":1,"files":{"src/clean.ts":0}}\n`);
-    const scoped = await runStepdown(root, [
-      "analyze",
-      "--report",
-      "json",
-      "--files",
-      "src/clean.ts",
-      "--baseline",
-      baselinePath,
-    ]);
-    expect(scoped.exitCode).toBe(0);
-  });
-
   it("doctor rejects contract flags with exit 2", async () => {
     const doctor = await runStepdown(root, ["doctor", "--files", "src/clean.ts"]);
     expect(doctor.exitCode).toBe(2);
-  });
-
-  it("rejects --report json together with --json", async () => {
-    const both = await runStepdown(root, ["analyze", "--report", "json", "--json"]);
-    expect(both.exitCode).toBe(2);
-    expect(both.stdout).toBe("");
-  });
-
-  it("rejects --report json together with --format json", async () => {
-    const both = await runStepdown(root, ["analyze", "--report", "json", "--format", "json"]);
-    expect(both.exitCode).toBe(2);
-    expect(both.stdout).toBe("");
-  });
-
-  describe("shrink-only baseline", () => {
-    let baselinePath: string;
-
-    beforeEach(async () => {
-      baselinePath = path.join(root, ".quality", "stepdown-rule-baseline.json");
-      await mkdir(path.dirname(baselinePath), { recursive: true });
-      await writeFile(
-        baselinePath,
-        `${JSON.stringify({ version: 1, files: { "src/dirty-a.ts": 4, "src/dirty-b.ts": 4 } }, null, 2)}\n`,
-      );
-    });
-
-    it("at baseline count passes without updating the file", async () => {
-      const run = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/dirty-a.ts",
-        "--baseline",
-        baselinePath,
-      ]);
-      const report = parseReport(run.stdout);
-      expect(run.exitCode).toBe(0);
-      expect(report.files[0]?.status).toBe("ok");
-      expect(report.files[0]?.baseline).toBe(4);
-    });
-
-    it("above baseline fails and does not write on --update-baseline", async () => {
-      await writeFile(
-        path.join(root, "src", "dirty-a.ts"),
-        `${dirtySource}\nfunction extraCallee() { return 1; }\nfunction extraCaller() { return extraCallee(); }\n`,
-      );
-      const before = await readFile(baselinePath, "utf8");
-      const run = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/dirty-a.ts",
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      expect(run.exitCode).toBe(1);
-      expect(parseReport(run.stdout).files[0]?.status).toBe("fail");
-      expect(await readFile(baselinePath, "utf8")).toBe(before);
-    });
-
-    it("below baseline passes without update and shrinks with --update-baseline", async () => {
-      await writeFile(path.join(root, "src", "dirty-a.ts"), cleanSource);
-      const without = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/dirty-a.ts",
-        "--baseline",
-        baselinePath,
-      ]);
-      expect(without.exitCode).toBe(0);
-      expect(JSON.parse(await readFile(baselinePath, "utf8")).files["src/dirty-a.ts"]).toBe(4);
-
-      const withUpdate = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/dirty-a.ts",
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      expect(withUpdate.exitCode).toBe(0);
-      const parsed = JSON.parse(await readFile(baselinePath, "utf8")) as {
-        files: Record<string, number>;
-      };
-      expect(parsed.files["src/dirty-a.ts"]).toBeUndefined();
-    });
-
-    it("new violating file fails and is not added on update", async () => {
-      await writeFile(path.join(root, "src", "c.ts"), dirtySource);
-      const before = await readFile(baselinePath, "utf8");
-      const run = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/c.ts",
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      expect(run.exitCode).toBe(1);
-      expect(await readFile(baselinePath, "utf8")).toBe(before);
-    });
-
-    it("new clean file passes with no new key", async () => {
-      await writeFile(path.join(root, "src", "c.ts"), cleanSource);
-      const run = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/c.ts",
-        "--baseline",
-        baselinePath,
-      ]);
-      expect(run.exitCode).toBe(0);
-      expect(JSON.parse(await readFile(baselinePath, "utf8")).files["src/c.ts"]).toBeUndefined();
-    });
-
-    it("carries rename in memory and on --update-baseline", async () => {
-      await writeFile(baselinePath, `{"version":1,"files":{"old.ts":4}}\n`);
-      await writeFile(path.join(root, "src", "new.ts"), dirtySource);
-      const renameMap = path.join(root, "renames.txt");
-      await writeFile(renameMap, `old.ts\tsrc/new.ts\n`);
-
-      const check = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/new.ts",
-        "--renames-from",
-        renameMap,
-        "--baseline",
-        baselinePath,
-      ]);
-      expect(check.exitCode).toBe(0);
-      expect(parseReport(check.stdout).files[0]?.baseline).toBe(4);
-      expect(await readFile(baselinePath, "utf8")).toContain("old.ts");
-
-      const update = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/new.ts",
-        "--renames-from",
-        renameMap,
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      expect(update.exitCode).toBe(0);
-      const text = await readFile(baselinePath, "utf8");
-      expect(text).toContain("src/new.ts");
-      expect(text).not.toContain("old.ts");
-    });
-
-    it("rename with too many violations fails without writing", async () => {
-      await writeFile(baselinePath, `{"version":1,"files":{"old.ts":4}}\n`);
-      await writeFile(
-        path.join(root, "src", "new.ts"),
-        `${dirtySource}\nfunction extraCallee() { return 1; }\nfunction extraCaller() { return extraCallee(); }\n`,
-      );
-      const renameMap = path.join(root, "renames.txt");
-      await writeFile(renameMap, `old.ts\tsrc/new.ts\n`);
-      const before = await readFile(baselinePath, "utf8");
-      const run = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/new.ts",
-        "--renames-from",
-        renameMap,
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      expect(run.exitCode).toBe(1);
-      expect(await readFile(baselinePath, "utf8")).toBe(before);
-    });
-
-    it("partial --update-baseline keeps unselected keys", async () => {
-      await writeFile(path.join(root, "src", "dirty-a.ts"), cleanSource);
-      await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--files",
-        "src/dirty-a.ts",
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      const parsed = JSON.parse(await readFile(baselinePath, "utf8")) as {
-        files: Record<string, number>;
-      };
-      expect(parsed.files["src/dirty-b.ts"]).toBe(4);
-      expect(parsed.files["src/dirty-a.ts"]).toBeUndefined();
-    });
-
-    it("full --update-baseline drops keys for deleted files", async () => {
-      await rm(path.join(root, "src", "dirty-b.ts"));
-      const run = await runStepdown(root, [
-        "analyze",
-        "--report",
-        "json",
-        "--baseline",
-        baselinePath,
-        "--update-baseline",
-      ]);
-      expect(run.exitCode).toBe(0);
-      const parsed = JSON.parse(await readFile(baselinePath, "utf8")) as {
-        files: Record<string, number>;
-      };
-      expect(parsed.files["src/dirty-b.ts"]).toBeUndefined();
-    });
-
-    it("--seed exits 2 when the baseline exists", async () => {
-      const run = await runStepdown(root, ["analyze", "--seed"]);
-      expect(run.exitCode).toBe(2);
-    });
-
-    it("--seed with --files exits 2", async () => {
-      await rm(baselinePath);
-      const run = await runStepdown(root, ["analyze", "--seed", "--files", "src/clean.ts"]);
-      expect(run.exitCode).toBe(2);
-    });
-
-    it("--update-baseline without a baseline file exits 2", async () => {
-      await rm(baselinePath);
-      const run = await runStepdown(root, ["analyze", "--report", "json", "--update-baseline"]);
-      expect(run.exitCode).toBe(2);
-      expect(run.stdout).toBe("");
-    });
-  });
-
-  it("analyze --seed without --report json exits 0 when violations exist", async () => {
-    const baselinePath = path.join(root, ".quality", "stepdown-rule-baseline.json");
-    const seed = await runStepdown(root, ["analyze", "--seed", "--baseline", baselinePath]);
-    expect(seed.exitCode).toBe(0);
-    await expect(readFile(baselinePath, "utf8")).resolves.toContain("dirty-a");
   });
 
   it("agents analyze --report json is not rejected by agents envelope", async () => {
@@ -463,28 +192,5 @@ describe("file-scoped contract", () => {
     expect(run.exitCode).toBe(0);
     const report = parseReport(run.stdout);
     expect(report.schema).toBe("ts-quality/quality-report/v1");
-  });
-
-  it("invalid --report value exits 2", async () => {
-    const run = await runStepdown(root, ["analyze", "--report", "xml", "--files", "src/clean.ts"]);
-    expect(run.exitCode).toBe(2);
-    expect(run.stdout).toBe("");
-  });
-
-  it("fix counts violations after fix for --report json", async () => {
-    const before = await runStepdown(root, [
-      "analyze",
-      "--report",
-      "json",
-      "--files",
-      "src/dirty-a.ts",
-    ]);
-    expect(before.exitCode).toBe(1);
-    expect(parseReport(before.stdout).files[0]?.violations).toBeGreaterThan(0);
-
-    const fixed = await runStepdown(root, ["fix", "--report", "json", "--files", "src/dirty-a.ts"]);
-    const report = parseReport(fixed.stdout);
-    expect(fixed.exitCode).toBe(0);
-    expect(report.files[0]?.violations).toBe(0);
   });
 });

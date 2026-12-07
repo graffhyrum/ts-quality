@@ -35,9 +35,7 @@ bun install              # install dependencies
 bun test                 # run all tests
 bun test tests/fixer.test.ts              # run a single test file
 bun test --test-name-pattern "reorders"   # run tests matching pattern
-bun run build            # build (scripts/build.ts + tsc declarations + host native CLI)
-bun run compile:release  # cross-compile 5 release targets → dist/release/
-bun run compile:bench    # size audit of --compile flag variants
+bun run build            # build npm bundles + schemas + declarations (no native compile)
 bun run dev              # run CLI from source
 bun run typecheck        # bun check
 bun run lint             # oxlint + oxfmt --check

@@ -28,8 +28,6 @@
 	"files": [
 		"src",
 		"dist",
-		"!dist/stepdown-rule",
-		"!dist/release",
 		"README.md",
 		"CHANGELOG.md",
 		"SKILL.md",
@@ -49,8 +47,6 @@
 		"build:declaration": "tsc --emitDeclarationOnly --project tsconfig.types.json",
 		"postbuild": "bun run --shell bun remove-buildinfo",
 		"remove-buildinfo": "bun scripts/remove-buildinfo.ts",
-		"compile:release": "bun scripts/compile-release.ts",
-		"compile:bench": "bun scripts/compile-size-bench.ts",
 		"dev": "bun run src/cli.ts",
 		"test": "bun test",
 		"test:coverage": "AGENT=1 bun test --coverage ",

@@ -38,6 +38,14 @@ describe("workspace naming", () => {
   test("mutate4ts builds before the template gates run", () => {
     expect(TOOL_PACKAGES.at(-1)?.gates).toContain("build");
   });
+
+  test("stepdown-rule ships as an npm package with no native release assets", () => {
+    const stepdown = TOOL_PACKAGES.find(
+      (tool) => tool.dir === "packages/stepdown-rule",
+    );
+    expect(stepdown?.extraAssets).toEqual([]);
+    expect(stepdown?.gates).not.toContain("compile:release");
+  });
 });
 
 describe("packedProblems", () => {

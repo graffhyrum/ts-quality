@@ -40,6 +40,7 @@
     "@graffhyrum/crap4ts": "workspace:*",
     "@graffhyrum/mutate4ts": "workspace:*",
     "@graffhyrum/rule-validator": "workspace:*",
-    "@graffhyrum/stepdown-rule": "workspace:*"
+    "@graffhyrum/stepdown-rule": "workspace:*",
+    "@graffhyrum/file-selector": "workspace:*"
   }
 }

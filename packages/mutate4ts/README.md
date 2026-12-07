@@ -1,10 +1,41 @@
-# mutate4ts
+<div align="center">
 
-`mutate4ts` changes a TypeScript file, runs your tests against each change, and reports which changes survived. You use it when a passing suite still misses a fault you can name.
+```
+███╗   ███╗██╗   ██╗████████╗███████╗████████╗██╗  ██╗███████╗████████╗
+████╗ ████║██║   ██║╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝╚══██╔══╝
+██╔████╔██║██║   ██║   ██║   █████╗     ██║   ███████║█████╗     ██║
+██║╚██╔╝██║██║   ██║   ██║   ██╔══╝     ██║   ██╔══██║██╔══╝     ██║
+██║ ╚═╝ ██║╚██████╔╝   ██║   ███████╗   ██║   ██║  ██║███████╗   ██║
+╚═╝     ╚═╝ ╚═════╝    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝   ╚═╝   4TS
+```
 
-The command-line interface (CLI) is `mutate4ts` (`src/index.ts`). The package is private. `package.json` sets `"packageManager": "bun@1.4.5"`.
+[![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun)](https://bun.sh)
+[![npm](https://img.shields.io/badge/npm-%40graffhyrum%2Fmutate4ts-cb3837)](https://www.npmjs.com/package/@graffhyrum/mutate4ts)
 
-## Run a scan
+**Mutation testing for TypeScript: break the code on purpose, then find out which tests noticed.**
+
+[Quick example](#quick-example) · [Mutation operators](#mutation-operators) · [Exit codes](#exit-codes) · [Baselines](#baselines) · [FAQ](#faq)
+
+</div>
+
+## TL;DR
+
+**The problem.** A passing test suite says nothing about faults you never wrote a test for. Coverage tells you which lines ran, not whether an assertion would catch a wrong value on one of those lines.
+
+**The solution.** `mutate4ts` makes small, mechanical changes to a source file, runs your tests against each one, and reports which changes survived. A survivor is a fault your suite did not detect.
+
+**Why use mutate4ts?**
+
+| Feature                | What you get                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Scan first             | `--scan` lists mutation sites without running tests                                        |
+| Four operator families | Binary, unary, literal, and null-return mutations                                          |
+| Your test command      | `--test-command` replaces the default `bun test`                                           |
+| Scoped runs            | `--lines` limits the run to specific line numbers                                          |
+| Explicit exit codes    | Killed, survivor, errored, failed restore, and interrupt each map to a distinct code       |
+| Baseline gating        | `.quality/mutate4ts-baseline.json` lets you fail on regressions instead of absolute counts |
+
+## Quick example
 
 You need [Bun](https://bun.sh) 1.4.5. From this directory, after `bun install` at the repository root, list mutation sites without running tests:
 
@@ -13,27 +44,171 @@ bun src/index.ts --help
 bun src/index.ts --scan src/exit-code.ts
 ```
 
-`--help` exits 0. `--scan` on `src/exit-code.ts` exits 0. It prints `Found N mutation sites:` and then one line per site. The line has the path, line, column, and the replacement. That 0 means the site list was printed.
+`--help` exits 0. `--scan` prints `Found N mutation sites:` and then one line per site, with the path, line, column, and replacement, and exits 0 — that 0 means the list was printed, not that a mutation was killed.
 
-Omit `--scan` and pass a source file when you want the tests to run. `--help` shows that positional argument. `--test-command` replaces the default `bun test`. `--lines` limits the run to those line numbers. `--timeout-factor` multiplies the baseline duration. The default factor is 2. `--verbose` prints more of the run.
+Now run the mutations and their tests:
 
-## What a mutation changes
+```bash
+bun src/index.ts src/exit-code.ts
+bun src/index.ts src/exit-code.ts --test-command "bun test"
+bun src/index.ts src/exit-code.ts --lines 10,20
+bun src/index.ts src/exit-code.ts --timeout-factor 3
+bun src/index.ts src/exit-code.ts --verbose
+```
+
+Omit `--scan` and pass a source file when you want the tests to run.
+
+## Design philosophy
+
+1. **Look before you mutate.** `--scan` shows exactly what will be changed and where, so a surprise in the report is never a surprise about the input.
+2. **Your tests, your runner.** `mutate4ts` mutates source and invokes a command; it does not replace your test framework. The default is `bun test`.
+3. **Distinct failure modes.** A survivor, an errored mutation, a failed restore, and an interrupt are different events with different exit codes, so CI can treat them differently.
+4. **Fail closed on restore.** A failed restore exits 4 — a mutated source left on disk is never reported as a passing run.
+5. **Baselines gate regressions.** A stored survivor count turns "zero survivors ever" into "no more survivors than before" — see [the exit-code decision](docs/adr/0001-mutation-exit-codes.md).
+
+## Comparison with alternatives
+
+| Tool                            | Approach                                                          | Trade-off vs mutate4ts                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Coverage report                 | Marks executed lines                                              | Execution is not detection; a mutant can run on a covered line and still survive                            |
+| Stryker (JavaScript/TypeScript) | Full mutation-testing framework with many operators and reporters | Broader ecosystem; mutate4ts is a small Bun CLI with four operator families and explicit process exit codes |
+| Manual fault injection          | You edit the file and rerun tests by hand                         | Repeatable in mutate4ts, with restore handling and a baseline contract                                      |
+| `mutate4ts`                     | Operator-based mutation plus your test command                    | Limited operator set and TypeScript-focused; not a replacement for a general test runner                    |
+
+## Installation
+
+From the `ts-quality` repository root:
+
+```bash
+bun install
+cd packages/mutate4ts
+```
+
+`package.json` sets `"packageManager": "bun@1.4.5"` and the `bin` is `src/index.ts`. The package is published to npm as `@graffhyrum/mutate4ts`; GitHub release tarballs remain available as an install option.
+
+## Quick start
+
+1. `bun src/index.ts --scan <file.ts>` to see the mutation sites.
+2. `bun src/index.ts <file.ts>` to run each mutation against the default `bun test`.
+3. Change the command with `--test-command` if your suite uses something else.
+4. Narrow a noisy run with `--lines` or raise the timeout bound with `--timeout-factor` (default 2).
+5. Add `--verbose` when you need to see more of each run.
+6. Seed a baseline (below) so subsequent runs fail only on new survivors.
+
+## Mutation operators
 
 The operators live under `src/mutations/`:
 
-- `binary.ts` swaps `+` and `-`, `*` and `/`, `&&` and `||`, `==` and `!=`, `===` and `!==`, `>` and `>=`, and `<` and `<=`. A `+` with a string or template operand is skipped.
-- `unary.ts` removes a prefix `!` or a prefix `-`.
-- `literal.ts` swaps `true` and `false`, and swaps the numeric literals `0` and `1`.
-- `null-return.ts` replaces a return value, a variable initializer, or an assignment's right-hand side with `null`.
+| File             | Changes                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `binary.ts`      | Swaps `+`/`-`, `*`/`/`, `&&`/`                                                                   |     | `, `==`/`!=`, `===`/`!==`, `>`/`>=`, and `<`/`<=`. A `+` with a string or template operand is skipped. |
+| `unary.ts`       | Removes a prefix `!` or a prefix `-`.                                                            |
+| `literal.ts`     | Swaps `true`/`false`, and swaps the numeric literals `0`/`1`.                                    |
+| `null-return.ts` | Replaces a return value, a variable initializer, or an assignment's right-hand side with `null`. |
+
+```text
+source file ──► mutation operators ──► one mutated file per site
+                                             │
+                              ┌──────────────┼──────────────┐
+                              ▼              ▼              ▼
+                        run tests       restore file     classify result
+                              │              │              │
+                              └──────────────┼──────────────┘
+                                             ▼
+                          killed | timed-out | survivor | errored | ...
+                                             ▼
+                                  exit code + score report
+```
+
+## Command reference
+
+| Flag                     | Effect                                             |
+| ------------------------ | -------------------------------------------------- |
+| `--help`                 | Show flags; exits 0                                |
+| `--scan <file.ts>`       | List mutation sites without running tests; exits 0 |
+| `<file.ts>` (positional) | Source file to mutate and test                     |
+| `--test-command <cmd>`   | Replace the default `bun test`                     |
+| `--lines <n,n,...>`      | Limit the run to those line numbers                |
+| `--timeout-factor <n>`   | Multiply the baseline duration (default 2)         |
+| `--verbose`              | Print more of each run                             |
+
+`--help` shows the positional argument and the full flag list.
+
+## Configuration
+
+There is no config file; flags and the baseline file are the interface. A scripted gate in `package.json`:
+
+```json
+{
+  "mutate4ts": "mutate4ts src/store.ts",
+  "mutate4ts:scan": "mutate4ts --scan src/store.ts"
+}
+```
 
 ## Exit codes
 
-`src/exit-code.ts` maps each mutation result when no baseline file is present. A killed mutation and a timed-out mutation map to 0. A survivor maps to 1. A fatal error before any result maps to 2. An errored mutation maps to 3. A failed restore maps to 4. An interrupt maps to 130. When one run has several of those results, and no baseline file is present, the process exits with the highest of those codes. A timed-out mutation counts as killed in the score printed by `src/report.ts`.
+`src/exit-code.ts` maps each mutation result **when no baseline file is present**:
 
-The CLI reads `.quality/mutate4ts-baseline.json` unless you pass `--baseline`. A missing file leaves the codes above in place. When the file exists, a survivor count at or under the stored count for that file does not fail the run. `computeProcessExit` in `src/file-contract/quality-report.ts` returns 0 for that case. An errored mutation still exits 3. A count above the stored count exits at least 1.
+| Result                        | Code |
+| ----------------------------- | ---- |
+| Killed mutation               | 0    |
+| Timed-out mutation            | 0    |
+| Survivor                      | 1    |
+| Fatal error before any result | 2    |
+| Errored mutation              | 3    |
+| Failed restore                | 4    |
+| Interrupt                     | 130  |
 
-`--help` and a successful `--scan` exit 0 without that score. The reasons for the codes are in [the mutation exit-code decision](docs/adr/0001-mutation-exit-codes.md).
+When one run has several results, the process exits with the highest code. A timed-out mutation counts as killed in the score printed by `src/report.ts`. `--help` and a successful `--scan` exit 0 without that score.
+
+## Baselines
+
+The CLI reads `.quality/mutate4ts-baseline.json` unless you pass `--baseline`. A missing file leaves the exit codes above in place. When the file exists:
+
+- A survivor count **at or under** the stored count for that file does not fail the run — `computeProcessExit` in `src/file-contract/quality-report.ts` returns 0.
+- An errored mutation still exits 3.
+- A count above the stored count exits at least 1.
+
+The reasoning behind each code is in [the mutation exit-code decision](docs/adr/0001-mutation-exit-codes.md).
 
 ## Develop
 
 `bun run vet` runs `scripts/vet.ts` in this order: `fmt`, `audit`, `typecheck`, `lint`, `rule-validator`, `stepdown`, `crap4ts`, and `test:coverage`. `fmt` writes formatting. `audit` runs `bun audit`, so the gate needs network access. A passing step prints nothing.
+
+## Troubleshooting
+
+| Symptom                          | Fix                                                                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--scan` prints sites but exit 0 | That is expected: 0 means the list was printed. Omit `--scan` and pass the file to actually run tests.                                               |
+| Mutations time out               | Raise `--timeout-factor` (default 2) so slow suites have more room relative to the baseline duration.                                                |
+| Exit 4                           | A restore failed. Stop and check the source file on disk before rerunning; do not treat the run as passing.                                          |
+| Exit 1 on a baseline-gated run   | The survivor count for that file exceeded the stored count, or no baseline was found. Check `.quality/mutate4ts-baseline.json` or pass `--baseline`. |
+| Too many mutations to read       | Use `--lines` to scope the run, or `--verbose` only when investigating a specific site.                                                              |
+
+## Limitations
+
+- TypeScript-focused; the operator set is small and deliberate (four families).
+- Mutation runs execute your whole test command per site, so large suites can be slow.
+- A `+` with a string or template operand is skipped to avoid meaningless mutations.
+- Killed and timed-out mutations both map to 0; a timeout is treated as killed in the reported score.
+- Published to the public npm registry as `@graffhyrum/mutate4ts`.
+
+## FAQ
+
+**What does a survivor mean?** The mutated code still passed your tests — a fault your suite did not detect.
+
+**Why does `--scan` exit 0?** It only lists sites; 0 means the scan succeeded, not that anything was killed.
+
+**Which operators are supported?** Binary swaps, unary prefix removal, literal swaps (`true`/`false`, `0`/`1`), and null-return. Details are in [Mutation operators](#mutation-operators).
+
+**Can I use a test runner other than Bun?** Yes. `--test-command` replaces the default `bun test`.
+
+**What does `--timeout-factor` do?** It multiplies the measured baseline duration to decide when a mutated run has timed out. Default is 2.
+
+**How do I stop failing on survivors I already know about?** Seed `.quality/mutate4ts-baseline.json` (or pass `--baseline`); a count at or under the stored count does not fail. Errored mutations still exit 3.
+
+**Why is exit 130 special?** It is the interrupt code, kept distinct from test results.
+
+## About Contributions
+
+Issues and pull requests are welcome.
