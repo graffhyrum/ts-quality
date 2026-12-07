@@ -61,8 +61,11 @@ accepts only `kind: "release"` manifests built at the checked-out commit.
 - After a maintainer publishes drafts, `bun scripts/verify-release.ts <planDir> <emptyDir>`
   downloads every asset from its public URL, re-hashes it against the manifest, installs each
   tarball by URL, and runs each bin with `--help`.
-- No registry publication runs from this repo. crap4ts' GitHub Packages publication lives in its
-  original repo and is unchanged.
+- The six tool packages publish to the public npm registry under `@graffhyrum`. `publish:npm` runs
+  `changeset publish`; the Publish to npm workflow runs it only on `workflow_dispatch` with an
+  `NPM_TOKEN` secret. `check:npm` packs every tool and checks its tarball before publication.
+  GitHub release tarballs remain an install path. crap4ts' old GitHub Packages publication is
+  replaced by the public npm package.
 - The original repos stay as they are; existing `github:graffhyrum/<tool>#vX` installs keep
   working. They are not synced from here.
 

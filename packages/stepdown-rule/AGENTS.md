@@ -4,7 +4,7 @@ This file provides guidance to agents working on this repository.
 
 ## Project Overview
 
-`@stepdown/analyzer` — A TypeScript AST analyzer and fixer that enforces the stepdown rule: callers appear ABOVE callees (high-level first, low-level last). Also detects nested function declarations that appear before logic within a scope.
+`@graffhyrum/stepdown-rule` — A TypeScript AST analyzer and fixer that enforces the stepdown rule: callers appear ABOVE callees (high-level first, low-level last). Also detects nested function declarations that appear before logic within a scope.
 
 ## Project Conventions
 

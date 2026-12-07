@@ -1,4 +1,4 @@
-# @graff/rule-validator
+# @graffhyrum/rule-validator
 
 ## 1.4.0
 

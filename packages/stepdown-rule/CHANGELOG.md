@@ -1,4 +1,4 @@
-# @stepdown/analyzer
+# @graffhyrum/stepdown-rule
 
 ## Unreleased
 
