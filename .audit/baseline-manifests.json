@@ -1,0 +1,13 @@
+{
+  "captured": "2026-12-07T00:00:00Z",
+  "note": "Pre-change manifest facts captured by reading each package.json directly before any edit.",
+  "packages": {
+    "packages/crap4ts": { "name": "@graffhyrum/crap4ts", "version": "2.2.0", "private": false, "registry": "https://npm.pkg.github.com", "access": "restricted", "bin": "crap4ts -> src/index.ts" },
+    "packages/deslop-please-ts": { "name": "deslop-please-ts", "version": "0.4.0", "private": true, "registry": null, "access": null, "bin": "deslop-please-ts -> bin/deslop.ts" },
+    "packages/file-selector": { "name": "@graffhyrum/file-selector", "version": "0.2.0", "private": true, "registry": null, "access": null, "bin": "file-selector -> src/cli.ts" },
+    "packages/mutate4ts": { "name": "mutate4ts", "version": "3.0.0", "private": true, "registry": null, "access": null, "bin": "mutate4ts -> src/index.ts" },
+    "packages/rule-validator": { "name": "@graff/rule-validator", "version": "1.4.0", "private": true, "registry": null, "access": null, "bin": "rule-validator -> ./src/cli.ts" },
+    "packages/stepdown-rule": { "name": "@stepdown/analyzer", "version": "0.6.0", "private": true, "registry": null, "access": null, "bin": "stepdown-rule -> ./src/cli.ts" },
+    "templates/ts-template": { "name": "ts-template", "version": "0.3.1", "private": true, "registry": null, "access": null, "bin": null }
+  }
+}
