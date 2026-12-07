@@ -73,7 +73,14 @@ async function runWorkspace(root: string, gate: WorkspaceGate): Promise<void> {
   if (gate.formatFiles.length > 0) {
     console.log(`pre-commit: fmt ${gate.workspace}`);
     await mustRun(
-      ["bun", "fmt", "--no-script", "--check", ...gate.formatFiles],
+      [
+        "bun",
+        "fmt",
+        "--no-script",
+        "--check",
+        "--no-error-on-unmatched-pattern",
+        ...gate.formatFiles,
+      ],
       {
         cwd,
       },
