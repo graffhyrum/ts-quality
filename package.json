@@ -3,8 +3,7 @@
   "name": "ts-quality",
   "private": true,
   "workspaces": [
-    "packages/*",
-    "templates/*"
+    "packages/*"
   ],
   "type": "module",
   "scripts": {
@@ -19,7 +18,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:scripts": "bun test ./scripts",
     "release:plan": "bun scripts/release-plan.ts",
-    "smoke:export": "bun scripts/smoke-export.ts",
     "changeset": "changeset",
     "version-packages": "changeset version && bun install",
     "publish:npm": "changeset publish"

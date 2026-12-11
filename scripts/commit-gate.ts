@@ -18,7 +18,6 @@ export const STATIC_GATES: Readonly<
   "packages/mutate4ts": { ruleValidator: true, stepdown: true },
   "packages/rule-validator": { ruleValidator: true, stepdown: true },
   "packages/stepdown-rule": { ruleValidator: true, stepdown: true },
-  "templates/ts-template": { ruleValidator: true, stepdown: true },
 };
 
 const ROOT_FILES = new Set(["package.json", "tsconfig.json", "bunfig.toml"]);

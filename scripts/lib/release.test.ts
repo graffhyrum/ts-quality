@@ -1,13 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { assetNameProblems, parsePlanArgs } from "./args.ts";
 import { changelogSection } from "./changelog.ts";
-import { dirtyPaths } from "./export.ts";
-import {
-  assetCheckProblem,
-  classifyReleaseLookup,
-  latestPublished,
-  notedSha256,
-} from "./published.ts";
+import { classifyReleaseLookup } from "./published.ts";
 import {
   compareSemver,
   packageVerdict,
@@ -145,17 +139,6 @@ describe("release notes and assets", () => {
   });
 });
 
-describe("export dirty check", () => {
-  test("lists modified and untracked paths", () => {
-    expect(
-      dirtyPaths(
-        " M templates/ts-template/a.ts\0?? templates/ts-template/b.ts\0",
-      ),
-    ).toEqual(["templates/ts-template/a.ts", "templates/ts-template/b.ts"]);
-    expect(dirtyPaths("")).toEqual([]);
-  });
-});
-
 describe("workflows", () => {
   const load = async (name: string) =>
     Bun.YAML.parse(
@@ -206,44 +189,6 @@ describe("workflows", () => {
   });
 });
 
-describe("published release selection", () => {
-  const rel = (tagName: string, isDraft = false, isPrerelease = false) => ({
-    tagName,
-    isDraft,
-    isPrerelease,
-  });
-
-  test("picks the newest published release for the tool, ignoring drafts, prereleases, and other tools", () => {
-    const releases = [
-      rel("crap4ts-v2.1.4"),
-      rel("crap4ts-v2.10.0", true),
-      rel("crap4ts-v2.2.0", false, true),
-      rel("crap4ts-v2.1.10"),
-      rel("mutate4ts-v9.0.0"),
-    ];
-    expect(latestPublished("crap4ts", releases)).toEqual({
-      tag: "crap4ts-v2.1.10",
-      version: "2.1.10",
-    });
-  });
-
-  test("returns null when the tool has no published release (fail closed)", () => {
-    expect(
-      latestPublished("stepdown-rule", [rel("stepdown-rule-v0.4.7", true)]),
-    ).toBeNull();
-  });
-
-  test("reads the sha256 recorded for an asset in release notes", () => {
-    const sha = "a".repeat(64);
-    expect(notedSha256(`- \`x-1.0.0.tgz\` \`${sha}\``, "x-1.0.0.tgz")).toBe(
-      sha,
-    );
-    expect(
-      notedSha256(`- \`x-1.0.0.tgz\` \`${sha}\``, "y-1.0.0.tgz"),
-    ).toBeNull();
-  });
-});
-
 describe("release lookup fails closed", () => {
   test("only gh's exact not-found message counts as absent", () => {
     expect(classifyReleaseLookup(0, "")).toBe("exists");
@@ -259,35 +204,5 @@ describe("release lookup fails closed", () => {
       "error",
     );
     expect(classifyReleaseLookup(4, "")).toBe("error");
-  });
-});
-
-describe("template spec asset checks", () => {
-  const sha = "b".repeat(64);
-
-  test("a matching download passes", () => {
-    expect(assetCheckProblem(sha, 200, sha)).toBeNull();
-  });
-
-  test("a failed download fails closed and names the public-repo requirement", () => {
-    expect(assetCheckProblem(sha, 404, null)).toContain("HTTP 404");
-    expect(assetCheckProblem(sha, 404, null)).toContain("public repo");
-  });
-
-  test("a hash mismatch or missing noted hash fails", () => {
-    expect(assetCheckProblem(sha, 200, "c".repeat(64))).toContain(
-      "does not match",
-    );
-    expect(assetCheckProblem(null, 200, sha)).toContain("no sha256");
-  });
-
-  test("the newest published release wins even when a newer draft exists", () => {
-    const releases = [
-      { tagName: "mutate4ts-v1.0.2", isDraft: true, isPrerelease: false },
-      { tagName: "mutate4ts-v1.0.1", isDraft: false, isPrerelease: false },
-    ];
-    expect(latestPublished("mutate4ts", releases)?.tag).toBe(
-      "mutate4ts-v1.0.1",
-    );
   });
 });
