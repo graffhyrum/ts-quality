@@ -1,9 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import {
-  hookSetupProblems,
-  isExportable,
-  rewriteWorkspaceSpecs,
-} from "./export.ts";
 import { packedProblems } from "./packed.ts";
 import {
   releaseAssetUrl,
@@ -35,8 +30,11 @@ describe("workspace naming", () => {
     );
   });
 
-  test("mutate4ts builds before the template gates run", () => {
-    expect(TOOL_PACKAGES.at(-1)?.gates).toContain("build");
+  test("mutate4ts gate list includes build", () => {
+    const mutate = TOOL_PACKAGES.find(
+      (tool) => tool.dir === "packages/mutate4ts",
+    );
+    expect(mutate?.gates).toContain("build");
   });
 
   test("stepdown-rule ships as an npm package with no native release assets", () => {
@@ -105,52 +103,4 @@ test("allows source directories named coverage but not a top-level coverage repo
       },
     ),
   ).toEqual(["forbidden file coverage/lcov.info"]);
-});
-
-describe("template export rules", () => {
-  test("excludes lockfile, hooks, caches, and env files", () => {
-    expect(
-      [
-        "bun.lock",
-        ".husky/pre-commit",
-        ".env.local",
-        "coverage/x",
-        "dist/a.js",
-      ].filter(isExportable),
-    ).toEqual([]);
-    expect(isExportable("src/index.ts")).toBe(true);
-  });
-
-  test("rewrites workspace specifiers and keeps others", () => {
-    const pkg = { devDependencies: { a: "workspace:*", b: "^1.0.0" } };
-    expect(rewriteWorkspaceSpecs(pkg, { a: "https://x/a.tgz" })).toEqual({
-      devDependencies: { a: "https://x/a.tgz", b: "^1.0.0" },
-    });
-  });
-
-  test("refuses an unmapped workspace specifier", () => {
-    expect(() =>
-      rewriteWorkspaceSpecs({ dependencies: { a: "workspace:*" } }, {}),
-    ).toThrow("a");
-  });
-
-  test("flags git hook auto-setup", () => {
-    expect(
-      hookSetupProblems({
-        scripts: { prepare: "husky" },
-        devDependencies: { husky: "^9" },
-      }),
-    ).toEqual([
-      "script prepare installs git hooks",
-      "hook manager dependency husky",
-    ]);
-    expect(
-      hookSetupProblems({ scripts: { prepare: "bun run build" } }),
-    ).toEqual([]);
-  });
-
-  test("the current template manifest installs no hooks", async () => {
-    const pkg = await Bun.file("templates/ts-template/package.json").json();
-    expect(hookSetupProblems(pkg)).toEqual([]);
-  });
 });

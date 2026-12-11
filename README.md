@@ -13,7 +13,7 @@
 
 ## TL;DR
 
-**The problem.** The quality tools here gate each other: `rule-validator`, `stepdown-rule`, `crap4ts`, and `mutate4ts` each use the others as dev tools, and `ts-template` consumes all four. As separate repositories that coupling was a cycle of GitHub-ref dev dependencies — a security fix in one tool could not pass `bun audit` until the others had released first.
+**The problem.** The quality tools here gate each other: `rule-validator`, `stepdown-rule`, `crap4ts`, and `mutate4ts` each use the others as dev tools. As separate repositories that coupling was a cycle of GitHub-ref dev dependencies — a security fix in one tool could not pass `bun audit` until the others had released first. The project template is not in this repo: [`graffhyrum/ts-template`](https://github.com/graffhyrum/ts-template) is its own repository and consumes these tools from published releases.
 
 **The solution.** A private Bun workspace. The tools link with `workspace:*`, so one lockfile and one `bun audit` cover the whole graph, and a fix lands in one change. One command, `bun run vet`, gates everything.
 
@@ -21,12 +21,12 @@
 
 | Feature | What you get |
 | --- | --- |
-| Single gate | `bun run vet` runs audit, root checks, per-package gates, plain tests, and a template smoke test |
+| Single gate | `bun run vet` runs audit, root checks, per-package gates, and plain tests |
 | One dependency graph | `workspace:*` links plus one `bun.lock` — no cross-repo release cycle |
 | Isolated linker | `bunfig.toml` sets `linker = "isolated"`; each package sees only what it declares |
 | Staged-file hooks | `file-selector` feeds changed paths to a pre-commit quality gate |
 | Fail-closed release | `release:plan` refuses a release unless version, tree, and gate checks pass |
-| Real template | `templates/ts-template` is developed against the same tools it demonstrates |
+| Separate template | [`graffhyrum/ts-template`](https://github.com/graffhyrum/ts-template) installs the published releases |
 
 ## Quick example
 
@@ -34,13 +34,12 @@ From the repository root, with Bun 1.4.5 installed:
 
 ```bash
 bun install                 # install every workspace dependency and set the git hooks
-bun run vet                 # the full gate — audit, root checks, all packages, smoke test
+bun run vet                 # the full gate — audit, root checks, all packages
 bun run check:root          # just the root: format, lint, typecheck, script tests
 bun run test:plain          # plain `bun test` in every workspace, sequentially
 bun run fmt                 # format root scripts and package.json
 bun run lint                # lint root scripts with oxlint
 bun run typecheck           # typecheck root scripts
-bun run smoke:export        # export the template into a fresh temp directory
 ```
 
 A passing gate is quiet. A failing step prints `vet: <label>` and stops the run.
@@ -51,14 +50,14 @@ A passing gate is quiet. A failing step prints `vet: <label>` and stops the run.
 2. **Gates run where the code lives.** `vet-all.ts` starts each command inside the package directory instead of running one root `bun test`. Per-package coverage thresholds and test module caches stay separate.
 3. **Isolation by default.** `linker = "isolated"` means a package cannot accidentally import a dependency it never declared. The graph you see in `package.json` is the graph that runs.
 4. **Fail closed.** A non-zero exit stops the gate. `release:plan` checks ref, clean tree, pending changesets, and version history before it will produce a release manifest.
-5. **The template is a consumer, not a demo.** `ts-template` depends on the workspace tools via `workspace:*`, so any breaking change is caught by the same gate.
+5. **The template is a separate consumer.** [`graffhyrum/ts-template`](https://github.com/graffhyrum/ts-template) is the project template. It is not a workspace here. It installs published releases from this monorepo.
 
 ## Comparison with alternatives
 
 | Approach | How it handles shared tools | Trade-off vs this workspace |
 | --- | --- | --- |
 | Separate repos + GitHub refs | Each repo pins the others by git ref | A fix in one repo cannot pass `bun audit` until the others release; this workspace links locally with `workspace:*` |
-| Generic npm/pnpm workspace | Shared install, but coordination left to you | This repo adds a single `vet.ts` plus `vet-all.ts` that runs each package's own gate and a template smoke test |
+| Generic npm/pnpm workspace | Shared install, but coordination left to you | This repo adds a single `vet.ts` plus `vet-all.ts` that runs each package's own gate |
 | Turborepo / Nx | Task graph with remote caching | This repo uses plain Bun scripts with no extra build-system dependency; every gate runs in full, with no cache to invalidate |
 | One root `bun test` | All tests in one process | Here tests run per directory, keeping per-package coverage thresholds and module caches independent |
 
@@ -101,7 +100,6 @@ Root scripts, from `package.json`:
 | `bun run lint` | `oxlint scripts` |
 | `bun run typecheck` | `tsc --noEmit -p tsconfig.json` |
 | `bun run test:scripts` | `bun test ./scripts` |
-| `bun run smoke:export` | `bun scripts/smoke-export.ts` |
 | `bun run release:plan` | `bun scripts/release-plan.ts` |
 | `bun run changeset` | `changeset` |
 | `bun run version-packages` | `changeset version && bun install` |
@@ -116,7 +114,7 @@ Root scripts, from `package.json`:
   "name": "ts-quality",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "templates/*"],
+  "workspaces": ["packages/*"],
   "packageManager": "bun@1.4.5"
 }
 ```
@@ -136,7 +134,6 @@ linker = "isolated"
 | `packages/stepdown-rule` | `lint` |
 | `packages/crap4ts` | `fmt:check` |
 | `packages/mutate4ts` | `fmt:check`, `build` |
-| `templates/ts-template` | `build` |
 
 `packages/deslop-please-ts` and `packages/file-selector` are absent from that table — only their `vet` script runs.
 
@@ -150,7 +147,6 @@ linker = "isolated"
 2. `bun run check:root` — formatting, lint, typecheck, and `bun test ./scripts`
 3. `scripts/vet-all.ts`
 4. `scripts/vet-all.ts --plain-tests`
-5. `scripts/smoke-export.ts` in a fresh temporary directory
 
 A non-zero exit stops the gate. `vet-all.ts` logs `vet-all: <dir> <command> -> <exit>` and exits 1 if any command fails.
 
@@ -164,10 +160,8 @@ bun run vet
    │                  ├─ packages/file-selector ──── vet
    │                  ├─ packages/mutate4ts ──────── vet + fmt:check + build
    │                  ├─ packages/rule-validator ─── vet + check
-   │                  ├─ packages/stepdown-rule ──── vet + lint
-   │                  └─ templates/ts-template ───── vet + build
-   ├─ vet-all.ts --plain-tests ─────────── plain `bun test` per workspace
-   └─ smoke-export.ts ──────────────────── export + install + vet + build in a temp dir
+   │                  └─ packages/stepdown-rule ──── vet + lint
+   └─ vet-all.ts --plain-tests ─────────── plain `bun test` per workspace
 ```
 
 ## Hooks and CI
@@ -177,7 +171,7 @@ bun run vet
 - A staged `bun.lock` or any `package.json` runs `bun audit`.
 - Staged `scripts/`, `githooks/`, root `package.json`, `tsconfig.json`, or `bunfig.toml` runs `bun run check:root`.
 - Each touched workspace runs `bun fmt --no-script --check` on its staged formattable files, then its `lint` script (or `check` when that script contains `oxlint`).
-- `rule-validator` and `stepdown-rule` then run on staged source files of `packages/crap4ts`, `packages/deslop-please-ts`, `packages/mutate4ts`, `packages/rule-validator`, `packages/stepdown-rule`, and `templates/ts-template`. An empty source list does not start those tools. `packages/file-selector` is not in that set.
+- `rule-validator` and `stepdown-rule` then run on staged source files of `packages/crap4ts`, `packages/deslop-please-ts`, `packages/mutate4ts`, `packages/rule-validator`, and `packages/stepdown-rule`. An empty source list does not start those tools. `packages/file-selector` is not in that set.
 
 **`githooks/pre-push`** runs `bun run vet`.
 
@@ -214,7 +208,7 @@ bun run vet
 
 **What is `--plain-tests` for?** `bun run test:plain` runs plain `bun test` in each workspace sequentially, which catches cross-file mock leaks that a coverage-instrumented run can hide.
 
-**Where did the original repositories go?** They were merged into this checkout with history preserved. See [MIGRATION.md](docs/MIGRATION.md).
+**Where did the original repositories go?** The quality tools were merged into this checkout with history preserved. See [MIGRATION.md](docs/MIGRATION.md). [`graffhyrum/ts-template`](https://github.com/graffhyrum/ts-template) is a separate repository again and is the source of truth for the project template.
 
 **How do releases work?** Changesets owns versions; `release:plan` fail-checks a release; `release.yml` drafts releases with asset checksums. Details are in [MIGRATION.md](docs/MIGRATION.md#versions-and-tags).
 
@@ -234,11 +228,10 @@ Each line names the directory, the package name, and what the package does:
 | [`packages/mutate4ts`](packages/mutate4ts/README.md) | `@graffhyrum/mutate4ts` | Runs mutation tests for TypeScript. |
 | [`packages/rule-validator`](packages/rule-validator/README.md) | `@graffhyrum/rule-validator` | Checks TypeScript and JavaScript files against lint rules. |
 | [`packages/stepdown-rule`](packages/stepdown-rule/README.md) | `@graffhyrum/stepdown-rule` | Checks that callers sit above callees. |
-| [`templates/ts-template`](templates/ts-template/README.md) | `ts-template` | TypeScript project template whose gate prints nothing when it passes. |
 
 ## Publishing to npm
 
-The six tool packages publish to the public npm registry under `@graffhyrum`. Each manifest sets `publishConfig` to `https://registry.npmjs.org` with public access. The root package stays private. `ts-template` stays private because it is exported as a GitHub project template.
+The six tool packages publish to the public npm registry under `@graffhyrum`. Each manifest sets `publishConfig` to `https://registry.npmjs.org` with public access. The root package stays private. [`graffhyrum/ts-template`](https://github.com/graffhyrum/ts-template) is a separate repository; it is not published from this workspace.
 
 `bun run check:npm` packs every tool package and checks the tarball name, version, publish settings, README, LICENSE, and entry files. Run it after `bun run vet` has built the packages. The CLI bins run on Bun, so npm users need Bun installed.
 

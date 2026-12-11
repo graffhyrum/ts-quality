@@ -1,8 +1,5 @@
 // Single root gate. CI, release, and the pre-push hook run this and nothing else.
 // Usage: bun scripts/vet.ts
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 export type GateStep = {
   readonly label: string;
@@ -15,7 +12,7 @@ export type Check = {
   readonly seconds: number;
 };
 
-export function gateSteps(smokeDir: string): readonly GateStep[] {
+export function gateSteps(): readonly GateStep[] {
   return [
     { label: "audit", argv: ["bun", "audit"] },
     { label: "check:root", argv: ["bun", "run", "check:root"] },
@@ -24,7 +21,6 @@ export function gateSteps(smokeDir: string): readonly GateStep[] {
       label: "plain-tests",
       argv: ["bun", "scripts/vet-all.ts", "--plain-tests"],
     },
-    { label: "smoke", argv: ["bun", "scripts/smoke-export.ts", smokeDir] },
   ];
 }
 
@@ -62,8 +58,7 @@ export async function runGate(
 
 async function main(): Promise<void> {
   const started = performance.now();
-  const smokeDir = await mkdtemp(join(tmpdir(), "ts-quality-smoke-"));
-  const checks = await runGate(gateSteps(smokeDir));
+  const checks = await runGate(gateSteps());
   const total = Number(((performance.now() - started) / 1000).toFixed(1));
   console.table([...checks, { check: "total", exitCode: "-", seconds: total }]);
   const failed = checks.filter((check) => check.exitCode !== 0);

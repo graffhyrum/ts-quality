@@ -11,11 +11,7 @@ import {
   STATIC_GATES,
 } from "./commit-gate.ts";
 
-const workspaces = [
-  "packages/file-selector",
-  "packages/rule-validator",
-  "templates/ts-template",
-];
+const workspaces = ["packages/file-selector", "packages/rule-validator"];
 
 describe("commit gate", () => {
   test("picks the longest workspace prefix", () => {

@@ -1,4 +1,4 @@
-// Single source of truth for the workspaces this repo gates, packs, and exports.
+// Single source of truth for the workspaces this repo gates and packs.
 
 import { join } from "node:path";
 
@@ -16,23 +16,13 @@ export const TOOL_PACKAGES: readonly ToolPackage[] = [
   { dir: "packages/crap4ts", gates: ["vet", "fmt:check"], extraAssets: [] },
   { dir: "packages/file-selector", gates: ["vet"], extraAssets: [] },
   // deslop-please-ts is private: discoverWorkspaceDirs still gates it, but it is not released.
-  // build before the template so the mutate4ts bin (dist/index.js) exists for its gate.
+  // build produces dist/index.js, the mutate4ts bin.
   {
     dir: "packages/mutate4ts",
     gates: ["vet", "fmt:check", "build"],
     extraAssets: [],
   },
 ];
-
-export const TEMPLATE = {
-  dir: "templates/ts-template",
-  gates: ["vet", "build"],
-} as const;
-
-export const GATED_DIRS: readonly {
-  readonly dir: string;
-  readonly gates: readonly string[];
-}[] = [...TOOL_PACKAGES, TEMPLATE];
 
 /**
  * Extra gates (beyond each package's own `vet` script) that the root `bun vet`
@@ -44,7 +34,6 @@ export const EXTRA_GATES: Readonly<Record<string, readonly string[]>> = {
   "packages/stepdown-rule": ["lint"],
   "packages/crap4ts": ["fmt:check"],
   "packages/mutate4ts": ["fmt:check", "build"],
-  "templates/ts-template": ["build"],
 };
 
 /**
