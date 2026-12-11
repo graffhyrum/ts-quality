@@ -118,7 +118,7 @@
     },
     "packages/stepdown-rule": {
       "name": "@graffhyrum/stepdown-rule",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "bin": {
         "stepdown-rule": "./src/cli.ts",
       },

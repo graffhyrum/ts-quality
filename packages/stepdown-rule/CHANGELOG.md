@@ -8,6 +8,17 @@
 - README: overhaul for first-screen clarity and leaner structure; address CodeRabbit review findings. See commits ab66c7f, bc192fe.
 - Docs: de-slopify README and AGENTS prose; add GitHub OG share image (1280x640); de-slopify src comments.
 
+## 0.6.1
+
+### Patch Changes
+
+- 080aa03: Enforce a 95 percent per-file coverage gate in the test configuration.
+- cb3a6d0: Cover the file-contract modules with in-process tests.
+- b98ab13: Remove duplicate and implementation-coupled tests and assert observable results instead.
+- a1f69be: Write baseline files with Bun.write instead of fs.writeFile.
+- dd81365: Cover the doctor, CLI wiring and contract-runner modules with in-process tests.
+- 88f5e3e: Bump dependencies and align the package with the Bun 1.4.5 engine.
+
 ## 0.6.0
 
 ### Minor Changes
